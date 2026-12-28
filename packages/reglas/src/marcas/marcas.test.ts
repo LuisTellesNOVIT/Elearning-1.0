@@ -76,6 +76,12 @@ describe('T-172 (#625) registro de marcas', () => {
     expect(contraste(m.correo.pie, m.colores.noche)).toBeGreaterThanOrEqual(4.5);
   });
 
+  it('SANNA usa el verde liso que fijó NOVIT en botones, menú, cabeceras y franjas', () => {
+    const { primario, noche, profundo } = marcaPorClave('sanna').colores;
+    expect([primario, noche, profundo]).toEqual(['#2A7B40', '#2A7B40', '#2A7B40']);
+    expect(marcaPorClave('feseguros').colores.primario).toBe('#287DA1');
+  });
+
   it('la clave del registro es la de la marca y tiene el formato de la base', () => {
     for (const [clave, m] of Object.entries(MARCAS)) {
       expect(m.clave).toBe(clave);

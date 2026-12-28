@@ -122,6 +122,6 @@ describe('T-172 (#625): correo con la marca de quien lo recibe', () => {
     const r = sanna('bienvenida');
     expect(r.asunto).toContain('Escuela de Salud');
     expect(r.html).toContain('/marca/sanna-logo-pantalla.png');
-    expect(r.html).toContain('#007A41');
+    expect(r.html).toContain('#2A7B40');
   });
 });

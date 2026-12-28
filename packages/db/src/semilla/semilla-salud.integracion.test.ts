@@ -49,7 +49,7 @@ describe('Carga de los cursos de salud (T-174 #627)', () => {
             nombre_portal: 'Escuela de Salud',
             dominio: 'salud-t174.test',
             logo_url: '/logo.svg',
-            color_primario: '#007A41',
+            color_primario: '#2A7B40',
             estado: 'activa',
           },
         }));

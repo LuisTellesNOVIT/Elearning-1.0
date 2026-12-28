@@ -13,7 +13,7 @@ export const MARCA_DEMO = {
   dominio: 'escuela-salud.test',
   logo_url: '/marca/sanna-logo.svg',
   logo_blanco_url: '/marca/sanna-logo-blanco.svg',
-  color_primario: '#007A41',
+  color_primario: '#2A7B40',
 } as const;
 
 /** Cursos de la marca (T-174). Los demás cursos generales de la base quedan para la predeterminada. */
