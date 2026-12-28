@@ -30,7 +30,12 @@ vi.mock('../../../components/portal-con-sesion', () => ({
   },
 }));
 
+// jsdom no implementa scrollIntoView.
+const desplazar = vi.fn();
+Element.prototype.scrollIntoView = desplazar;
+
 afterEach(() => {
+  desplazar.mockClear();
   vi.unstubAllGlobals();
   perfil.actual = null;
 });
@@ -203,6 +208,8 @@ describe('T-71 #412 · Consola › Clientes › Certificados', () => {
     render(<PantallaCertificadosAdmin empresaId={EMPRESA} />);
     fireEvent.click(await screen.findByRole('button', { name: /^Revocar el certificado FS-A-1/ }));
     const motivo = await screen.findByLabelText('Motivo *');
+    // Al abrirlo se ve el formulario entero, no solo el campo con el foco.
+    expect(desplazar.mock.contexts).toEqual([motivo.closest('form')]);
     fireEvent.click(screen.getByRole('button', { name: 'Confirmar revocación' }));
     expect(await screen.findByText('Escribe el motivo de la revocación.')).toBeTruthy();
     fireEvent.change(motivo, { target: { value: '  corto   ' } });

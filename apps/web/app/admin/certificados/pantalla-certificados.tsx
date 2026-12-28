@@ -509,6 +509,11 @@ function RevocarCertificado({
   const [errorMotivo, setErrorMotivo] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [guardando, setGuardando] = useState(false);
+  const formulario = useRef<HTMLFormElement>(null);
+  // El foco solo acerca el campo: aquí se muestra el formulario entero, con sus botones.
+  useEffect(() => {
+    formulario.current?.scrollIntoView({ block: 'nearest' });
+  }, []);
   async function confirmar(evento: SubmitEvent<HTMLFormElement>) {
     evento.preventDefault();
     setError(null);
@@ -533,6 +538,7 @@ function RevocarCertificado({
   const largo = motivo.trim().length;
   return (
     <form
+      ref={formulario}
       className={estilos.revocar}
       aria-labelledby={`${idMotivo}-titulo`}
       noValidate

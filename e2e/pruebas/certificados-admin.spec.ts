@@ -139,6 +139,7 @@ test.describe('Certificados del admin (HU-A09 #73)', () => {
     await expect(motivo).toBeFocused();
     expect(await sinDesborde(page)).toBe(true);
     for (const control of [
+      page.getByRole('form', { name: /^Revocar el certificado/ }),
       motivo,
       page.getByRole('button', { name: 'Confirmar revocación' }),
       page.getByRole('button', { name: 'Cancelar' }),
