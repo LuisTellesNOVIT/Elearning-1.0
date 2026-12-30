@@ -11,6 +11,7 @@ import {
   setLineJoin,
 } from 'pdf-lib';
 import { marcaPorClave } from '@novit/reglas';
+import { LOGO_GRANDIA_PNG_BASE64 } from './logo-grandia.js';
 
 interface TrazosLogo {
   /** viewBox del SVG: origen y medidas. */
@@ -55,6 +56,9 @@ const TRAZOS: Readonly<Record<string, TrazosLogo>> = {
   },
 };
 
+/** Marcas cuyo logo solo existe como imagen. */
+const IMAGENES: Readonly<Record<string, string>> = { grandia: LOGO_GRANDIA_PNG_BASE64 };
+
 /** Logo listo para dibujar en una página, con sus proporciones. */
 export interface LogoPdf {
   width: number;
@@ -63,15 +67,16 @@ export interface LogoPdf {
   dibujar(p: PDFPage, o: { x: number; y: number; width: number; height: number }): void;
 }
 
-/** Logo de la marca; la que no tiene trazos usa el PNG de FeSeguros que ya llevaba el documento. */
+/** Logo de la marca; la que no tiene trazos ni imagen propia usa el PNG de FeSeguros que ya llevaba el documento. */
 export async function logoDePdf(
   doc: PDFDocument,
   marca: string | null | undefined,
   pngPredeterminado: string,
 ): Promise<LogoPdf> {
-  const logo = TRAZOS[marcaPorClave(marca).clave];
+  const { clave } = marcaPorClave(marca);
+  const logo = TRAZOS[clave];
   if (logo === undefined) {
-    const imagen = await doc.embedPng(Buffer.from(pngPredeterminado, 'base64'));
+    const imagen = await doc.embedPng(Buffer.from(IMAGENES[clave] ?? pngPredeterminado, 'base64'));
     return {
       width: imagen.width,
       height: imagen.height,

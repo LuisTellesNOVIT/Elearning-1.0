@@ -52,7 +52,10 @@ export const VARIABLE_CLAVE = 'DEMO_MARCAS_CLAVE';
 export const VARIABLE_PIN = 'DEMO_MARCAS_PIN';
 
 /** Lee y valida las claves. Solo se piden si hay cuentas por crear. */
-function clavesValidas(c: ClavesDemo): { clave: string; pin: string } {
+export function clavesValidas(
+  c: ClavesDemo,
+  documentos: readonly string[] = EMPRESAS_DEMO.flatMap((x) => x.familias.flat()).map((a) => a.dni),
+): { clave: string; pin: string } {
   const faltan = [
     ...(c.clave ? [] : [`${VARIABLE_CLAVE} (contraseña del equipo)`]),
     ...(c.pin ? [] : [`${VARIABLE_PIN} (PIN de 6 dígitos de los afiliados)`]),
@@ -64,7 +67,6 @@ function clavesValidas(c: ClavesDemo): { clave: string; pin: string } {
   }
   const { clave = '', pin = '' } = c;
   if (!validarPassword(clave).ok) throw new Error(`${VARIABLE_CLAVE} no cumple RN-SEG-02.`);
-  const documentos = EMPRESAS_DEMO.flatMap((x) => x.familias.flat()).map((a) => a.dni);
   if (documentos.some((dni) => !validarPin(pin, dni).ok)) {
     throw new Error(`${VARIABLE_PIN} no cumple RN-ACT-07 para algún afiliado.`);
   }
@@ -95,11 +97,11 @@ export interface ResumenDemoMarcas {
 }
 
 /** Número fijo de 0 a 99 para cada dato: la demostración sale igual en cada carga. */
-const azar = (clave: string): number =>
+export const azar = (clave: string): number =>
   createHash('sha256').update(`demo-marcas|${clave}`).digest().readUInt16BE(0) % 100;
 
 /** Casi todos entraron en los últimos días; uno de cada diez, hace más de un mes. */
-const diasSinEntrar = (dni: string): number => {
+export const diasSinEntrar = (dni: string): number => {
   const n = azar(`${dni}|ingreso`);
   return dni > '61100003' && n < 10 ? 35 + n : n % 12;
 };
@@ -404,13 +406,15 @@ async function cargarCuentas(
  * Los correos de la marca empiezan apagados (RN-NOT-08). Los fijos (códigos de ingreso y recuperación de
  * clave) solo salen cuando la persona los pide. Lo que ya tiene un ajuste no se toca.
  */
-async function apagarCorreos(
+export async function apagarCorreos(
   tx: ClienteTransaccion,
   aseguradoraId: string,
-  planes: readonly PlanCargado[],
+  planes: readonly { id: string }[],
+  /** DNI de quien administra la marca: queda como autor de los ajustes. */
+  administrador = GESTION_DEMO[0]?.dni ?? '',
 ): Promise<number> {
   const { id: autor } = await tx.usuario.findFirstOrThrow({
-    where: { aseguradora_id: aseguradoraId, nro_documento: GESTION_DEMO[0]?.dni ?? '' },
+    where: { aseguradora_id: aseguradoraId, nro_documento: administrador },
     select: { id: true },
   });
   const plantillas = new Map(
@@ -495,7 +499,7 @@ async function apagarCorreos(
   return apagados;
 }
 
-type Situacion = 'aprobado' | 'en_curso' | 'desaprobado' | 'no_iniciado';
+export type Situacion = 'aprobado' | 'en_curso' | 'desaprobado' | 'no_iniciado';
 
 /** Tres personas fijas, porque se muestran en vivo: la titular, su esposo y su hija. */
 const FIJOS: Readonly<Record<string, Readonly<Partial<Record<string, Situacion>>>>> = {
@@ -539,7 +543,7 @@ export function situacionDemo(
   return 'no_iniciado';
 }
 
-interface CursoDemo {
+export interface CursoDemo {
   id: string;
   codigo: string;
   version: number;
@@ -549,11 +553,14 @@ interface CursoDemo {
   preguntas: PreguntaCargada[];
 }
 
-async function leerCursos(tx: ClienteTransaccion): Promise<CursoDemo[]> {
+export async function leerCursos(
+  tx: ClienteTransaccion,
+  codigos: readonly string[] = CURSOS_COMPLETOS,
+): Promise<CursoDemo[]> {
   const cursos = await tx.curso.findMany({
     where: {
       empresa_id: null,
-      codigo: { in: [...CURSOS_COMPLETOS] },
+      codigo: { in: [...codigos] },
       estado: 'publicado',
       eliminado_en: null,
     },
@@ -588,7 +595,7 @@ async function leerCursos(tx: ClienteTransaccion): Promise<CursoDemo[]> {
       },
     },
   });
-  const faltan = CURSOS_COMPLETOS.filter((c) => !cursos.some((x) => x.codigo === c));
+  const faltan = codigos.filter((c) => !cursos.some((x) => x.codigo === c));
   if (faltan.length > 0) throw new Error(`No están publicados: ${faltan.join(', ')}.`);
   return cursos.map(({ evaluacion, modulos, banco, ...c }) => {
     if (evaluacion === null) throw new Error(`${c.codigo} no tiene evaluación final.`);
@@ -609,7 +616,7 @@ async function leerCursos(tx: ClienteTransaccion): Promise<CursoDemo[]> {
 /** RN-RUT-02: plazo de las rutas, y con él la fecha límite de cada matrícula. */
 const PLAZO_DIAS = 60;
 
-async function asignarRuta(
+export async function asignarRuta(
   tx: ClienteTransaccion,
   rutaId: string,
   tipo: 'puesto' | 'usuario',
@@ -690,15 +697,17 @@ const CURSO_SENSIBLE = 'ANIMO';
 const DIAS_CURSO_SENSIBLE = 12;
 
 /** Matrícula con sus lecciones repartidas en varias semanas, su evaluación y su certificado. */
-async function matricular(
+export async function matricular(
   tx: ClienteTransaccion,
-  plan: PlanCargado,
+  plan: Pick<PlanCargado, 'id' | 'nota_minima'>,
   usuarioId: string,
-  a: AfiliadoDemo,
+  a: Pick<AfiliadoDemo, 'dni'>,
   curso: CursoDemo,
   situacion: Situacion,
   enRuta: boolean,
   hoy: Date,
+  /** `aseguradora.clave`: pone el prefijo del certificado (RN-CER-03). */
+  marca: string = MARCA_DEMO.clave,
 ): Promise<void> {
   const clave = `${a.dni}|${curso.codigo}`;
   const n = (dato: string) => azar(`${clave}|${dato}`);
@@ -799,7 +808,7 @@ async function matricular(
     a.dni,
     curso.codigo,
     emitido.slice(0, 4),
-    marcaPorClave(MARCA_DEMO.clave).prefijoCertificado,
+    marcaPorClave(marca).prefijoCertificado,
   );
   await tx.certificado.create({
     data: {
@@ -821,9 +830,9 @@ async function matricular(
 }
 
 /** RN-LOG-04: los puntos que el trabajo de los lunes habría dado por cada semana seguida ya cerrada. */
-async function cargarRachas(
+export async function cargarRachas(
   tx: ClienteTransaccion,
-  planes: readonly PlanCargado[],
+  planes: readonly { id: string }[],
   hoy: Date,
 ): Promise<number> {
   const hechas = await tx.progresoLeccion.findMany({
@@ -862,12 +871,17 @@ const RESENAS: readonly string[] = [
 ];
 
 /** Una de cada tres personas que aprobaron deja su reseña; ninguna del curso sensible. */
-async function cargarResenas(tx: ClienteTransaccion, empresaId: string): Promise<number> {
+export async function cargarResenas(
+  tx: ClienteTransaccion,
+  empresaId: string,
+  codigos: readonly string[] = CURSOS_COMPLETOS.filter((c) => c !== CURSO_SENSIBLE),
+  textos: readonly string[] = RESENAS,
+): Promise<number> {
   const aprobados = await tx.matricula.findMany({
     where: {
       empresa_id: empresaId,
       estado: 'aprobado',
-      curso: { codigo: { in: CURSOS_COMPLETOS.filter((c) => c !== CURSO_SENSIBLE) } },
+      curso: { codigo: { in: [...codigos] } },
     },
     select: {
       usuario_id: true,
@@ -886,7 +900,7 @@ async function cargarResenas(tx: ClienteTransaccion, empresaId: string): Promise
         usuario_id: m.usuario_id,
         curso_id: m.curso_id,
         estrellas: n('estrellas') < 60 ? 5 : n('estrellas') < 92 ? 4 : 3,
-        comentario: RESENAS[n('texto') % 8] ?? null,
+        comentario: textos[n('texto') % 8] ?? null,
         estado: 'publicada' as const,
         creado_en,
         actualizado_en: creado_en,

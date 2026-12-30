@@ -42,9 +42,7 @@ export async function aficheA4(d: {
   const normal = await pdf.embedFont(StandardFonts.Helvetica);
   const m = marcaPorClave(d.marca);
   const azul =
-    m.clave === CLAVE_MARCA_PREDETERMINADA
-      ? rgb(0.04, 0.23, 0.45)
-      : hexARgb(m.colores.primario);
+    m.clave === CLAVE_MARCA_PREDETERMINADA ? rgb(0.04, 0.23, 0.45) : hexARgb(m.colores.primario);
   const { width } = pagina.getSize();
   const centrado = (texto: string, y: number, tam: number, fuente = normal) => {
     const ancho = fuente.widthOfTextAtSize(texto, tam);

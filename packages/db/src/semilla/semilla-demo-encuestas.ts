@@ -4,7 +4,6 @@ import { createHash } from 'node:crypto';
 import type { ClienteTransaccion } from './semilla.js';
 
 const DIA = 24 * 60 * 60 * 1000;
-const NOMBRE = 'Encuesta de los cursos de salud';
 
 const PREGUNTAS = [
   ['Contenido', '¿Qué tan claro y útil fue el curso?', 'estrellas'],
@@ -35,18 +34,32 @@ function valorDe(tipo: (typeof PREGUNTAS)[number][2], n: number): number {
   return n < 55 ? 5 : n < 88 ? 4 : 3;
 }
 
+/** Lo que cambia entre una encuesta de salud y una de seguridad (T-180 #636). */
+export interface TextosEncuestaDemo {
+  nombre: string;
+  /** Reemplaza la cuarta pregunta: [categoría, pregunta]. */
+  cuarta?: readonly [string, string];
+  comentarios: readonly string[];
+}
+
+const DE_SALUD: TextosEncuestaDemo = {
+  nombre: 'Encuesta de los cursos de salud',
+  comentarios: COMENTARIOS_DEMO,
+};
+
 /** Solo la primera vez: si el plan ya tiene una encuesta, no la toca. */
 export async function cargarEncuestaDemo(
   tx: ClienteTransaccion,
   planId: string,
   hoy: Date,
+  textos: TextosEncuestaDemo = DE_SALUD,
 ): Promise<{ envios: number; respuestas: number }> {
   const r = { envios: 0, respuestas: 0 };
   if ((await tx.encuesta.count({ where: { empresa_id: planId } })) > 0) return r;
   const encuesta = await tx.encuesta.create({
     data: {
       empresa_id: planId,
-      nombre: NOMBRE,
+      nombre: textos.nombre,
       activa: true,
       disparadores: ['al_aprobar_examen'],
       canales: ['correo'],
@@ -56,7 +69,8 @@ export async function cargarEncuestaDemo(
     select: { id: true },
   });
   const preguntas: { id: string; tipo: (typeof PREGUNTAS)[number][2] }[] = [];
-  for (const [i, [categoria, texto, tipo]] of PREGUNTAS.entries()) {
+  for (const [i, [suCategoria, suTexto, tipo]] of PREGUNTAS.entries()) {
+    const [categoria, texto] = i === 3 && textos.cuarta ? textos.cuarta : [suCategoria, suTexto];
     const c = await tx.categoriaEvaluacion.create({
       data: { empresa_id: planId, nombre: categoria, orden: i + 1 },
       select: { id: true },
@@ -112,7 +126,7 @@ export async function cargarEncuestaDemo(
     const respuesta = await tx.respuestaEncuesta.create({
       data: {
         envio_id: envio.id,
-        comentario: COMENTARIOS_DEMO[azar(`${clave}|comentario`) % 20] ?? null,
+        comentario: textos.comentarios[azar(`${clave}|comentario`) % 20] ?? null,
         respondido_en: respondido,
         canal_respuesta: 'plataforma',
       },

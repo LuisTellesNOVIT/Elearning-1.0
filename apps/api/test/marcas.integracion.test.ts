@@ -41,12 +41,19 @@ let soltar: () => Promise<void> = () => Promise.resolve();
 
 let seguros: { aseguradoraId: string; empresaId: string; clave: string };
 let salud: { aseguradoraId: string; planId: string; clave: string };
+/** Otra del mismo tipo que `seguros`: comparte sus cursos (T-178 #634). */
+let eps: { aseguradoraId: string; empresaId: string; clave: string };
 let trabajador: CuentaPrueba;
+let trabajadorEps: CuentaPrueba;
+let adminEps: CuentaPrueba;
 let titular: CuentaPrueba;
 let conyuge: CuentaPrueba;
 let adminSalud: CuentaPrueba;
 let gestorPlan: CuentaPrueba;
-const cursos = {} as Record<'seguros' | 'salud' | 'anunciado' | 'comun', CursoCreado>;
+const cursos = {} as Record<
+  'seguros' | 'salud' | 'anunciado' | 'comun' | 'compartido',
+  CursoCreado
+>;
 
 beforeAll(async () => {
   if (!URL_PRUEBAS) throw new Error('Define DATABASE_URL_PRUEBAS para las pruebas de integración.');
@@ -76,6 +83,15 @@ beforeAll(async () => {
     planId: plan.id,
     clave: await claveDe(b.aseguradoraId),
   };
+
+  const c = await crearEmpresa(bd, 'Cliente de la EPS S.A.C.');
+  eps = { ...c, clave: await claveDe(c.aseguradoraId) };
+  trabajadorEps = await crearCuenta(bd, { empresaId: eps.empresaId, rol: 'trabajador' });
+  adminEps = await crearCuenta(bd, {
+    empresaId: null,
+    aseguradoraId: eps.aseguradoraId,
+    rol: 'admin_aseguradora',
+  });
 
   trabajador = await crearCuenta(bd, { empresaId: seguros.empresaId, rol: 'trabajador' });
   titular = await crearCuenta(bd, { empresaId: plan.id, rol: 'trabajador', nombres: 'Elena' });
@@ -108,6 +124,11 @@ beforeAll(async () => {
   cursos.salud = await curso('Curso de salud', salud.aseguradoraId);
   cursos.anunciado = await curso('Curso anunciado', salud.aseguradoraId, true);
   cursos.comun = await curso('Curso de todas', null);
+  cursos.compartido = await curso('Curso compartido', null);
+  await bd.curso.update({
+    where: { id: cursos.compartido.id },
+    data: { aseguradora_tipo: 'seguros' },
+  });
   const matricula = (usuario: string, estado: 'aprobado' | 'en_curso') =>
     crearMatricula(bd, { empresa: plan.id, usuario, curso: cursos.salud.id, estado });
   await matricula(conyuge.id, 'aprobado');
@@ -188,6 +209,18 @@ describe('Marcas en la página de ingreso (T-172 #625)', () => {
     await login(trabajador).expect(200);
   });
 
+  it('RN-SEG-01 · T-178: dos aseguradoras del mismo tipo comparten cursos, nunca el ingreso', async () => {
+    await login(trabajadorEps, eps.clave).expect(200);
+    await login(adminEps, eps.clave).expect(200);
+    const genericos = [
+      await login(trabajadorEps, seguros.clave).expect(401),
+      await login(trabajador, eps.clave).expect(401),
+      await login(titular, eps.clave).expect(401),
+      await login(trabajadorEps, salud.clave).expect(401),
+    ].map((r) => r.body as unknown);
+    for (const cuerpo of genericos) expect(cuerpo).toEqual(genericos[0]);
+  });
+
   it('la recuperación con marca solo escribe a la cuenta de esa marca y el enlace la conserva', async () => {
     const pedir = async (marca: string) => {
       const r = await request(servidor)
@@ -214,13 +247,30 @@ describe('Marcas en la página de ingreso (T-172 #625)', () => {
 
 describe('Cursos por marca y anunciados (T-172 #625)', () => {
   it('RN-SEG-08: cada marca ve sus cursos y los de todas; el de otra responde 404', async () => {
-    expect(Object.keys(await catalogo(trabajador)).sort()).toEqual(['comun', 'seguros']);
+    expect(Object.keys(await catalogo(trabajador)).sort()).toEqual([
+      'compartido',
+      'comun',
+      'seguros',
+    ]);
     expect(Object.keys(await catalogo(titular)).sort()).toEqual(['anunciado', 'comun', 'salud']);
     expect(Object.keys(await catalogo(gestorPlan)).sort()).toEqual(['anunciado', 'comun', 'salud']);
     await como(titular, 'get', `/cursos/${cursos.seguros.id}`).expect(404);
     await como(trabajador, 'get', `/cursos/${cursos.salud.id}`).expect(404);
     await como(trabajador, 'get', `/cursos/${cursos.anunciado.id}`).expect(404);
     await como(titular, 'post', '/me/matriculas').send({ curso_id: cursos.seguros.id }).expect(404);
+  });
+
+  it('RN-SEG-08 · T-178: un curso compartido por tipo es el mismo en las dos aseguradoras; la IAFAS no lo ve', async () => {
+    for (const u of [trabajadorEps, adminEps]) {
+      expect(Object.keys(await catalogo(u)).sort()).toEqual(['compartido', 'comun']);
+    }
+    await como(trabajadorEps, 'get', `/cursos/${cursos.seguros.id}`).expect(404);
+    await como(titular, 'get', `/cursos/${cursos.compartido.id}`).expect(404);
+    const inscribir = (u: CuentaPrueba) =>
+      como(u, 'post', '/me/matriculas').send({ curso_id: cursos.compartido.id });
+    await inscribir(trabajador).expect(201);
+    await inscribir(trabajadorEps).expect(201);
+    await inscribir(titular).expect(404);
   });
 
   it('RN-CUR-04: un anunciado se ve y tiene ficha, pero no admite inscripción', async () => {

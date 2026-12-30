@@ -7,7 +7,7 @@ import { puntosDeComunidad } from './semilla-etapa-4.js';
 
 const DIA = 24 * 60 * 60 * 1000;
 
-interface PublicacionDemo {
+export interface PublicacionDemo {
   /** Nulo = quien modera; un número = ese afiliado del plan, dando la vuelta si no hay tantos. */
   autor: number | null;
   tipo: 'anuncio' | 'pregunta' | 'practica' | 'encuesta' | 'evento';
@@ -23,9 +23,11 @@ interface PublicacionDemo {
   participan: number;
 }
 
-export const COMUNIDADES_DEMO: Readonly<
+export type CatalogoComunidades = Readonly<
   Record<string, { descripcion: string; publicaciones: readonly PublicacionDemo[] }>
-> = {
+>;
+
+export const COMUNIDADES_DEMO: CatalogoComunidades = {
   'Corazón sano': {
     descripcion: 'Caminatas, recetas de casa y ánimo para terminar los cursos de la ruta.',
     publicaciones: [
@@ -147,8 +149,9 @@ export const COMUNIDADES_DEMO: Readonly<
 export async function cargarComunidadesDemo(
   tx: ClienteTransaccion,
   planId: string,
-  def: PlanDemo,
+  def: Pick<PlanDemo, 'comunidades'>,
   hoy: Date,
+  catalogo: CatalogoComunidades = COMUNIDADES_DEMO,
 ): Promise<{ comunidades: number; publicaciones: number }> {
   const hecho = { comunidades: 0, publicaciones: 0 };
   const filas = await tx.usuario.findMany({
@@ -171,7 +174,7 @@ export async function cargarComunidadesDemo(
   const quien = (n: number): string => afiliados[n % afiliados.length] ?? anfitrion;
 
   for (const nombre of def.comunidades) {
-    const base = COMUNIDADES_DEMO[nombre];
+    const base = catalogo[nombre];
     if (base === undefined) throw new Error(`No está la comunidad «${nombre}».`);
     if ((await tx.comunidad.count({ where: { empresa_id: planId, nombre } })) > 0) continue;
     const datos = { tipo: 'tema', abierta: true, estado: 'activa' } as const;

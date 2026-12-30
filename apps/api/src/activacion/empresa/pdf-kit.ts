@@ -1,4 +1,10 @@
-import { correoAyudaDe, marcaPorClave, mensajeKit, textoDeMarca, urlCortaEnlace } from '@novit/reglas';
+import {
+  correoAyudaDe,
+  marcaPorClave,
+  mensajeKit,
+  textoDeMarca,
+  urlCortaEnlace,
+} from '@novit/reglas';
 import type { rgb } from 'pdf-lib';
 import { PDFDocument, StandardFonts } from 'pdf-lib';
 import { logoDePdf } from '../../marcas/logos-pdf.js';
@@ -132,7 +138,12 @@ export async function pdfKitArranque(d: {
   l.seccion('1. Reenvía este mensaje al grupo de WhatsApp de tu obra');
   l.y -= 8;
   // Sin emojis en el PDF: Helvetica (WinAnsi) no los tiene. El panel los muestra al copiar.
-  const sinEmojis = mensajeKit({ empresa: d.empresa, enlace: d.enlace, curso: d.curso, marca: d.marca })
+  const sinEmojis = mensajeKit({
+    empresa: d.empresa,
+    enlace: d.enlace,
+    curso: d.curso,
+    marca: d.marca,
+  })
     .replace(/(\d)\uFE0F?\u20E3/gu, '$1.')
     .replace(/[\p{Extended_Pictographic}\uFE0F]/gu, '')
     .trim();

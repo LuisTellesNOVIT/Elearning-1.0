@@ -13,7 +13,8 @@ const VIDEO_CON_LOGO = /\/videos-muestra\//;
 export function LogoEnVideo({ url }: { url: string }) {
   const m = useMarca();
   // Los videos de salud de una IAFAS no llevan el logo de FeSeguros.
-  if (m.clave === CLAVE_MARCA_PREDETERMINADA || m.tipo !== 'seguros' || m.logo === null) return null;
+  if (m.clave === CLAVE_MARCA_PREDETERMINADA || m.tipo !== 'seguros' || m.logo === null)
+    return null;
   if (!VIDEO_CON_LOGO.test(url)) return null;
   return (
     <div className={estilos.capa} data-testid="logo-en-video" aria-hidden="true">

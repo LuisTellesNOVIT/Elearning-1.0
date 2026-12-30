@@ -4,9 +4,12 @@
 import { aplicarAlcance, CONTEXTO_SISTEMA, type TransaccionPrisma } from '../alcance.js';
 import { crearClientePrisma } from '../conexion.js';
 import { contenidoMuestraPermitido } from '../contenido-muestra.js';
+import { GRANDIA_DEMO } from './datos-demo-grandia.js';
 import { MARCA_DEMO } from './datos-demo-marcas.js';
+import { cargarDemoGrandia, type ResumenDemoGrandia } from './semilla-demo-grandia.js';
 import {
   cargarDemoMarcas,
+  type ClavesDemo,
   type ResumenDemoMarcas,
   VARIABLE_CLAVE,
   VARIABLE_PIN,
@@ -20,11 +23,32 @@ class Simulacion<T> extends Error {
   }
 }
 
-/** Usa DATABASE_URL y exige APP_ENTORNO=local o pruebas. Con `simular` lo hace y lo deshace. */
-export async function ejecutarDemoMarcas<T>(
-  alTerminar: (tx: TransaccionPrisma, ahora: Date, planes: readonly string[]) => Promise<T>,
+type AlTerminar<T> = (
+  tx: TransaccionPrisma,
+  ahora: Date,
+  empresas: readonly string[],
+) => Promise<T>;
+
+export const ejecutarDemoMarcas = <T>(
+  alTerminar: AlTerminar<T>,
   simular = false,
-): Promise<ResumenDemoMarcas & { logros: T }> {
+): Promise<ResumenDemoMarcas & { logros: T }> =>
+  ejecutarDemo(MARCA_DEMO.clave, cargarDemoMarcas, alTerminar, simular);
+
+/** La de Grandia (T-180 #636), con las mismas variables para las claves. */
+export const ejecutarDemoGrandia = <T>(
+  alTerminar: AlTerminar<T>,
+  simular = false,
+): Promise<ResumenDemoGrandia & { logros: T }> =>
+  ejecutarDemo(GRANDIA_DEMO.clave, cargarDemoGrandia, alTerminar, simular);
+
+/** Usa DATABASE_URL y exige APP_ENTORNO=local o pruebas. Con `simular` lo hace y lo deshace. */
+async function ejecutarDemo<R extends object, T>(
+  marca: string,
+  cargar: (tx: TransaccionPrisma, ahora: Date, secretos: ClavesDemo) => Promise<R>,
+  alTerminar: AlTerminar<T>,
+  simular: boolean,
+): Promise<R & { logros: T }> {
   verificarEntornoSemilla(process.env);
   if (!contenidoMuestraPermitido(process.env)) {
     throw new Error('Es contenido de muestra y CONTENIDO_MUESTRA_PERMITIDO=false.');
@@ -34,12 +58,12 @@ export async function ejecutarDemoMarcas<T>(
     return await cliente.$transaction(
       async (tx) => {
         const ahora = new Date();
-        const marca = await cargarDemoMarcas(tx, ahora, {
+        const resumen = await cargar(tx, ahora, {
           clave: process.env[VARIABLE_CLAVE],
           pin: process.env[VARIABLE_PIN],
         });
         const planes = await tx.empresa.findMany({
-          where: { aseguradora: { clave: MARCA_DEMO.clave } },
+          where: { aseguradora: { clave: marca } },
           select: { id: true },
           orderBy: { razon_social: 'asc' },
         });
@@ -49,7 +73,7 @@ export async function ejecutarDemoMarcas<T>(
           ahora,
           planes.map((e) => e.id),
         );
-        const hecho = { ...marca, logros };
+        const hecho = { ...resumen, logros };
         if (simular) throw new Simulacion(hecho);
         return hecho;
       },
@@ -58,7 +82,7 @@ export async function ejecutarDemoMarcas<T>(
     );
   } catch (error) {
     if (error instanceof Simulacion) {
-      return error.resultado as ResumenDemoMarcas & { logros: T };
+      return error.resultado as R & { logros: T };
     }
     throw error;
   } finally {

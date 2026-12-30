@@ -901,7 +901,10 @@ export function PestanaCharla({
   async function iniciar(e: SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
     if (resumen.curso_base_id === null) {
-      avisar({ tono: 'error', texto: tx('Tu aseguradora aún no tiene curso base para la charla.') });
+      avisar({
+        tono: 'error',
+        texto: tx('Tu aseguradora aún no tiene curso base para la charla.'),
+      });
       return;
     }
     if (eligeSede && sede === '') {

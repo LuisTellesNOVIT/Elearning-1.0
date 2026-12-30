@@ -31,18 +31,30 @@ const MARCA = {
   feseguros: {
     empresa: 'Empresa Andina S.A.C.',
     propio: /FeSeguros/,
-    ajeno: /SANNA|Escuela de Salud|afiliad|\bSN-/i,
+    ajeno: /Grandia|SANNA|Escuela de Salud|afiliad|\bSN-/i,
     color: '#287DA1',
-    coloresAjenos: ['#2A7B40', '#216534', '#35AD55'],
+    coloresAjenos: ['#2A7B40', '#216534', '#35AD55', '#002D72', '#C6007E'],
     logoVectorial: false,
+    prefijo: 'FS',
+  },
+  // T-178 (#634): comparte cursos y palabras con FeSeguros, nunca su nombre, su logo ni sus colores.
+  grandia: {
+    empresa: 'Constructora Horizonte Norte Demo S.A.C.',
+    propio: /Grandia/,
+    ajeno: /FeSeguros|SANNA|Escuela de Salud|afiliad|\b(FS|SN)-/i,
+    color: '#002D72',
+    coloresAjenos: ['#287DA1', '#0B2A3A', '#1F6283', '#1B3A4B', '#2A7B40', '#35AD55'],
+    logoVectorial: false,
+    prefijo: 'GR',
   },
   sanna: {
     empresa: 'Plan SANNA Base',
     propio: /SANNA/,
-    ajeno: /FeSeguros|Prevenci[oó]n|trabajador|SCTR|SUNAFIL|29783|\bFS-/i,
+    ajeno: /Grandia|FeSeguros|Prevenci[oó]n|trabajador|SCTR|SUNAFIL|29783|\bFS-/i,
     color: '#2A7B40',
     coloresAjenos: ['#287DA1', '#0B2A3A', '#1F6283', '#1B3A4B'],
     logoVectorial: true,
+    prefijo: 'SN',
   },
 } as const;
 type Clave = keyof typeof MARCA;
@@ -194,7 +206,7 @@ function encuesta(clave: Clave): ResultadosRespuesta {
 
 const fecha = new Date('2026-12-10T00:00:00Z');
 const certificado = (clave: Clave) => ({
-  codigo: clave === 'sanna' ? 'SN-PRESIO-2026-7KQ2M9XA' : 'FS-EPP-2026-7KQ2M9XA',
+  codigo: `${MARCA[clave].prefijo}-${clave === 'sanna' ? 'PRESIO' : 'EPP'}-2026-7KQ2M9XA`,
   trabajador: 'Rosa Medina Salas',
   tipo_documento: 'dni',
   nro_documento: '61100001',
@@ -205,7 +217,7 @@ const certificado = (clave: Clave) => ({
   vence_en: new Date('2027-12-10T00:00:00Z'),
   empresa: MARCA[clave].empresa,
   logo_empresa: null,
-  url_verificacion: `https://portal.test/verificar/${clave === 'sanna' ? 'SN' : 'FS'}-2026`,
+  url_verificacion: `https://portal.test/verificar/${MARCA[clave].prefijo}-2026`,
   marca: clave,
 });
 
@@ -274,6 +286,8 @@ describe.each(Object.keys(MARCA) as Clave[])(
         // El logo de SANNA va en trazos con su verde; el de FeSeguros, en su PNG de siempre.
         if (m.logoVectorial) expect([...colores]).toContain('#35AD55');
         expect(imagenes.length > 0).toBe(!m.logoVectorial);
+        if (clave === 'grandia') expect(imagenes).toContain('209×81');
+        else expect(imagenes).not.toContain('209×81');
       }
     });
 
@@ -288,8 +302,8 @@ describe.each(Object.keys(MARCA) as Clave[])(
         expect(todo, p.clave).toContain(`/marca/${clave}-logo`);
         // Los enlaces a la plataforma abren el portal de la marca; los de FeSeguros no cambian.
         for (const [enlace] of r.html.matchAll(/https:\/\/portal\.test\/(?!marca\/)[^"<\s]*/g)) {
-          if (clave === 'sanna') expect(enlace, p.clave).toMatch(/\/sanna\/|[?;]marca=sanna/);
-          else expect(enlace, p.clave).not.toContain('marca=');
+          if (clave === 'feseguros') expect(enlace, p.clave).not.toContain('marca=');
+          else expect(enlace, p.clave).toMatch(new RegExp(`/${clave}/|[?;]marca=${clave}`));
         }
       }
     });

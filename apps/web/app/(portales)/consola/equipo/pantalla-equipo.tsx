@@ -126,8 +126,8 @@ function ContenidoEquipo({ perfil }: { perfil: Perfil }) {
       <CabeceraPantalla
         descripcion={
           <p>
-            Admin de aseguradora y superadmin de la consola. Cada persona edita sus datos en «Mi
-            perfil».
+            {tx('Admin de aseguradora y superadmin de la consola.')} Cada persona edita sus datos en
+            «Mi perfil».
           </p>
         }
         acciones={
@@ -190,7 +190,7 @@ function ContenidoEquipo({ perfil }: { perfil: Perfil }) {
                     {m.tipo_documento.toUpperCase()} {m.nro_documento}
                   </td>
                   <td data-columna="Rol">{tx(ROLES_EQUIPO[m.rol])}</td>
-                  <td data-columna="Aseguradora">{m.aseguradora?.razon_social ?? '—'}</td>
+                  <td data-columna={tx('Aseguradora')}>{m.aseguradora?.razon_social ?? '—'}</td>
                   <td data-columna="Estado">
                     <Etiqueta tono={ESTADOS[m.estado].tono}>{ESTADOS[m.estado].etiqueta}</Etiqueta>
                   </td>
@@ -423,7 +423,9 @@ function FormularioMiembro({
         ) : null}
       </div>
       {rol === 'admin_aseguradora' && unica !== undefined ? (
-        <p className="usuarios-persona__detalle">{tx('Aseguradora')}: {unica.razon_social}</p>
+        <p className="usuarios-persona__detalle">
+          {tx('Aseguradora')}: {unica.razon_social}
+        </p>
       ) : null}
       {rol === 'admin_aseguradora' && unica !== undefined && campo('aseguradora_id') !== null ? (
         <Alerta tono="error">{campo('aseguradora_id')}</Alerta>

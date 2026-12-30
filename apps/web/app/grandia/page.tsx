@@ -109,7 +109,9 @@ export default function PaginaGrandia() {
             <Link className={estilos.botonClaro} href={CATALOGO} prefetch={false}>
               Ver los cursos en la plataforma
             </Link>
-            <p className={estilos.nota}>Para llevar los cursos necesitas tu usuario de la Escuela.</p>
+            <p className={estilos.nota}>
+              Para llevar los cursos necesitas tu usuario de la Escuela.
+            </p>
           </div>
         </section>
 

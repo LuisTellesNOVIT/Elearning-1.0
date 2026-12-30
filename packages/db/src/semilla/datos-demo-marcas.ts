@@ -59,16 +59,16 @@ const p = (
 ): AfiliadoDemo => ({ dni: String(61_100_000 + dni), nombres, paterno, materno, parentesco });
 
 /** Nombres y apellidos comunes en el Perú, combinados al azar: no son personas reales. */
-const DE_ELLA =
+export const DE_ELLA =
   'Milagros,Yesenia,Patricia,Carmen Rosa,Silvia,Jackeline,Maribel,Rocío,Vanessa,Flor de María,Gladys,Nelly,Ximena,Fiorella,Sonia,Pilar,Katherine,Lourdes,Beatriz,Marisol'.split(
     ',',
   );
-const DE_EL =
+export const DE_EL =
   'Jorge Luis,Víctor,Percy,Wilfredo,Miguel Ángel,Raúl,Hernán,Edwin,César,Rubén,Christian,Alonso,Felipe,Gustavo,Elmer,Walter,Joel,Iván,Marcos,Santiago'.split(
     ',',
   );
 const JOVENES = 'Luciana,Joaquín,Antonella,Thiago,Ariana,Fabrizio,Brenda,Gonzalo'.split(',');
-const APELLIDOS =
+export const APELLIDOS =
   'Quispe,Huamán,Flores,Rojas,Chávez,Mamani,Ramos,Espinoza,Vásquez,Castillo,Condori,Palomino,Zegarra,Córdova,Yupanqui,Salazar,Aguirre,Delgado,Ccori,Miranda,Poma,Navarro,Ayala,Villegas,Cusi,Paz,Chumpitaz,Soto,Huerta,Bustamante,Carrasco,Meza,Olórtegui,Tapia,Valencia,Inga,Pizarro'.split(
     ',',
   );

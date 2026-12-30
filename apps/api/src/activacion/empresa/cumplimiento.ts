@@ -124,7 +124,10 @@ export async function datosCumplimiento(
       razon_social: true,
       ruc: true,
       aseguradora: {
-        select: { clave: true, curso_base: { select: { id: true, titulo: true, duracion_min: true } } },
+        select: {
+          clave: true,
+          curso_base: { select: { id: true, titulo: true, duracion_min: true } },
+        },
       },
     },
   });
@@ -324,7 +327,13 @@ export async function pdfCumplimiento(
   l.textos.push(l.marca.nombre);
   l.y -= logoAlto + 14;
   const banda = 80;
-  l.pagina.drawRectangle({ x: MARGEN, y: l.y - banda, width: UTIL, height: banda, color: l.color(AZUL) });
+  l.pagina.drawRectangle({
+    x: MARGEN,
+    y: l.y - banda,
+    width: UTIL,
+    height: banda,
+    color: l.color(AZUL),
+  });
   l.escribir('REPORTE DE CUMPLIMIENTO DE CAPACITACIÓN SST', MARGEN + 16, l.y - 20, {
     tam: 9,
     negrita: true,

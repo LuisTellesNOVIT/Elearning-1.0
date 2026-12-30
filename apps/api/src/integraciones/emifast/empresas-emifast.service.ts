@@ -658,12 +658,7 @@ export class EmpresasEmifastService {
     }
     if (avisos.kit && empresa.enlace_activacion !== null) {
       const { codigo, url } = empresa.enlace_activacion;
-      await this.asegurarArchivos(
-        codigo,
-        url,
-        empresa.razon_social,
-        empresa.aseguradora.clave,
-      );
+      await this.asegurarArchivos(codigo, url, empresa.razon_social, empresa.aseguradora.clave);
       await this.avisos.kitArranque({
         clave: `emifast-lote:${loteId}:kit`,
         empresaId: empresa.id,
