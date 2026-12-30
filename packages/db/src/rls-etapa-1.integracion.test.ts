@@ -249,9 +249,9 @@ describe('Row Level Security de la etapa 1 (#164)', () => {
     }
     await tx.$executeRawUnsafe('ROLLBACK TO SAVEPOINT intento');
     expect(error, `debió fallar: ${sql}`).toBeDefined();
-    expect(JSON.stringify(error, Object.getOwnPropertyNames(error)) + String(error)).toMatch(
-      patron,
-    );
+    const detalle = JSON.stringify(error, Object.getOwnPropertyNames(error)) + String(error);
+    // Con el detalle en el mensaje: el reporte de CI recorta el valor recibido.
+    expect(detalle, `${sql}\n${detalle}`).toMatch(patron);
   }
 
   /** Una sentencia que la RLS filtra no falla: no afecta ninguna fila. */

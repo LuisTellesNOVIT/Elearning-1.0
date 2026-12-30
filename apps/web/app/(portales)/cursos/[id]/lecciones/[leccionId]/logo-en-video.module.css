@@ -1,0 +1,33 @@
+/* El cuadro mide lo mismo que la imagen del video (16:9), también a pantalla completa con franjas. */
+.capa {
+  container-type: size;
+  display: grid;
+  grid-area: video;
+  place-items: center;
+  pointer-events: none;
+}
+
+.cuadro {
+  position: relative;
+  width: min(100cqw, 177.778cqh);
+  aspect-ratio: 16 / 9;
+}
+
+/* La barra de los videos mide 58 de 720 y sus marcas de avance empiezan en 452 de 1280. */
+.franja {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  box-sizing: border-box;
+  align-items: center;
+  width: 34%;
+  height: 8.1%;
+  padding-left: 3.1%;
+  background: linear-gradient(90deg, var(--color-noche) 62%, transparent);
+}
+
+.franja img {
+  width: auto;
+  height: 82%;
+}

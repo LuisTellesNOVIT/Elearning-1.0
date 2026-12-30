@@ -14,7 +14,7 @@
  * T-110 (#517): al cambiar de pantalla el marco usa el perfil recordado en memoria; antes quedaba en
  * blanco hasta recibir otra vez GET /me y recién entonces se pedían los datos.
  */
-import { MENSAJES_DESCARGA, type MarcaPortal, vocabularioDe } from '@novit/reglas';
+import { MENSAJES_DESCARGA, type MarcaPortal, textoDeMarca, vocabularioDe } from '@novit/reglas';
 import {
   Alerta,
   filtrarMenu,
@@ -125,7 +125,7 @@ const NOMBRE_ROL: Record<string, string> = {
 
 /** En una IAFAS el rol se lee como en su plan: «Afiliado», «Gestor del plan» (T-173 #626). */
 function nombreDelRol(rol: string, marca: MarcaPortal): string {
-  if (marca.tipo !== 'iafas') return NOMBRE_ROL[rol] ?? '';
+  if (marca.tipo !== 'iafas') return textoDeMarca(NOMBRE_ROL[rol] ?? '', marca);
   if (rol === 'admin_aseguradora') return `Administrador ${marca.nombre}`;
   const roles: Readonly<Record<string, string | undefined>> = vocabularioDe(
     marca.tipo,

@@ -27,6 +27,7 @@ import {
   tonoLead,
 } from '../api';
 import estilos from '../leads.module.css';
+import { useTexto } from '../../../../../components/marca';
 
 /**
  * Consola › Leads › Detalle (HU-S03 #92; DF §6.3, P-137 #258): datos del lead, «Contactar por
@@ -51,6 +52,7 @@ const comoError = (e: unknown): ErrorApi =>
 type Panel = 'ninguno' | 'descartar' | 'convertir';
 
 function ContenidoDetalle({ id }: { id: string }) {
+  const tx = useTexto();
   const [lead, setLead] = useState<DetalleLead | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
@@ -182,7 +184,7 @@ function ContenidoDetalle({ id }: { id: string }) {
                       {lead.empresa.razon_social}
                     </Link>
                   ) : (
-                    'Empresa de otra aseguradora'
+                    tx('Empresa de otra aseguradora')
                   )}
                   {lead.convertido_en !== null ? ` · ${fechaHora(lead.convertido_en)}` : ''}
                 </dd>

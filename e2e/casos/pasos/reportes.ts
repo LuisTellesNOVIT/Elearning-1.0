@@ -602,8 +602,10 @@ Entonces('Al llegar la hora se genera y se envía a todos los destinatarios', as
   const e = avance(mundo);
   const s = exigir(e.semanal, 'el semanal');
   const m = exigir(e.mensual, 'el mensual');
-  // A la hora del mensual ya pasó la del semanal: el barrido corre los dos.
-  const salida = await correrBarrido(m.p.proxima_ejecucion, exigir(e.empresa, 'la empresa'));
+  // A la hora del último ya pasó la del otro: el barrido corre los dos. A fin de mes el día 1 puede
+  // llegar antes que el lunes.
+  const hora = [s.p.proxima_ejecucion, m.p.proxima_ejecucion].sort().at(-1) as string;
+  const salida = await correrBarrido(hora, exigir(e.empresa, 'la empresa'));
   expect(JSON.parse(salida.trim().split('\n').at(-1) ?? '{}')).toMatchObject({ omitidas: 0 });
   const corridas = await bd().ejecucionReporte.findMany({
     where: { reporte_id: { in: [s.p.id, m.p.id] } },
@@ -622,9 +624,7 @@ Entonces('Al llegar la hora se genera y se envía a todos los destinatarios', as
     where: { id: { in: [s.p.id, m.p.id] } },
   });
   for (const p of siguientes) {
-    expect(p.proxima_ejecucion.getTime()).toBeGreaterThan(
-      new Date(m.p.proxima_ejecucion).getTime(),
-    );
+    expect(p.proxima_ejecucion.getTime()).toBeGreaterThan(new Date(hora).getTime());
   }
 });
 

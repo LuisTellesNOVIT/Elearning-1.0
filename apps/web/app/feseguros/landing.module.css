@@ -119,8 +119,8 @@
 }
 
 .boton {
-  background: var(--ambar);
-  color: var(--color-noche);
+  background: var(--boton-fondo, var(--ambar));
+  color: var(--boton-letra, var(--color-noche));
 }
 
 .botonClaro {
@@ -198,8 +198,8 @@
 
 .formulario .enviar {
   min-height: 50px;
-  background: var(--ambar);
-  color: var(--color-noche);
+  background: var(--boton-fondo, var(--ambar));
+  color: var(--boton-letra, var(--color-noche));
   font-size: 1.0625rem;
   box-shadow: none;
 }

@@ -2,7 +2,6 @@ import type { TransaccionPrisma } from '@novit/db';
 import { type Alcance, alcanceParaPermiso, type RolAsignado } from '@novit/reglas';
 import { noEncontrado } from '../../seguridad/alcance.js';
 import type { AlcanceSolicitud } from '../../seguridad/sesion.js';
-import { cursosGeneralesDe } from '../alcance-marca.js';
 
 /**
  * Qué cursos ve cada usuario (RN-SEG-08, RN-CUR-04, P-87 #168). Lo comparten el detalle del curso
@@ -26,7 +25,8 @@ export function filtroVisibilidad(alcance: AlcanceSolicitud): Record<string, unk
     case 'aseguradora':
       return {
         OR: [
-          cursosGeneralesDe(alcance.aseguradora_id ?? ''),
+          // La RLS deja solo los generales de su aseguradora, de su tipo o de todas (T-178 #634).
+          { empresa_id: null },
           { empresa: { aseguradora_id: alcance.aseguradora_id } },
         ],
       };

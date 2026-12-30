@@ -62,6 +62,25 @@ const EXTRAS: Readonly<Record<string, string>> = {
     '--radio-boton: 999px;',
     "--fuente-titulos: 'Geist', 'Avenir Next', 'Century Gothic', Arial, sans-serif;",
   ].join('\n'),
+  // T-178 (#634): el azul de Grandia en menú y cabeceras; su magenta, solo en los botones principales.
+  grandia: [
+    '--tinte-suave: #E6ECF8;',
+    '--tinte-medio: #D5DFF2;',
+    '--primario-degradado: #0A4AA8;',
+    '--boton-fondo: #C6007E;',
+    '--boton-encima: #A30068;',
+    '--boton-letra: #FFFFFF;',
+    '--menu-activo-fondo: #1B4A99;',
+    '--impreso-apoyo: #4E5D78;',
+    '--impreso-texto: #0F1F3D;',
+    '--impreso-enlace: #002D72;',
+    '--impreso-banda: #002D72;',
+    '--texto-sobre-marca: #D9E4F7;',
+    '--marco-celular: #00122F;',
+    '--vista-fondo: #E4EAF5;',
+    '--vista-fondo-claro: #EEF3FB;',
+    '--vista-borde: #A9BBDB;',
+  ].join('\n'),
 };
 
 /** Letra de los títulos de SANNA (Geist, licencia OFL). El navegador la pide solo si se usa. */

@@ -23,8 +23,21 @@ const RANGOS = RANGOS_TRABAJADORES.map((valor) => ({
 }));
 const INTERESES = ['SCTR', 'Vida Ley', 'Escuela de Prevención'] as const;
 
-export function Cotizacion() {
-  const { estado, enviando, campo, turnstile, enviar: enviarLead } = useEnvioLead();
+/** Sin datos, la de FeSeguros; la landing de otra marca pasa los suyos (T-179 #635). */
+export function Cotizacion({
+  marca,
+  intereses = INTERESES,
+  sinMarcar = ['Vida Ley'],
+  accion = 'Quiero cotizar',
+}: {
+  /** `aseguradora.clave` que recibe la solicitud. */
+  marca?: string;
+  intereses?: readonly string[];
+  /** Los que empiezan sin marcar. */
+  sinMarcar?: readonly string[];
+  accion?: string;
+}) {
+  const { estado, enviando, campo, turnstile, enviar: enviarLead } = useEnvioLead(marca);
   const [completo, setCompleto] = useState(false);
   const [previos, setPrevios] = useState<{ ruc: string | null; celular: string | null }>({
     ruc: null,
@@ -54,8 +67,8 @@ export function Cotizacion() {
       setCompleto(true);
       return;
     }
-    const intereses = INTERESES.filter((i) => datos.getAll('interes').includes(i)).join(', ');
-    void enviarLead(datos, intereses === '' ? '' : `Le interesa: ${intereses}.`);
+    const elegidos = intereses.filter((i) => datos.getAll('interes').includes(i)).join(', ');
+    void enviarLead(datos, elegidos === '' ? '' : `Le interesa: ${elegidos}.`);
   }
 
   if (estado.tipo === 'enviado') {
@@ -138,13 +151,13 @@ export function Cotizacion() {
         </div>
         <fieldset className={estilos.intereses}>
           <legend>¿Qué te interesa?</legend>
-          {INTERESES.map((interes) => (
+          {intereses.map((interes) => (
             <label key={interes}>
               <input
                 type="checkbox"
                 name="interes"
                 value={interes}
-                defaultChecked={interes !== 'Vida Ley'}
+                defaultChecked={!sinMarcar.includes(interes)}
               />
               {interes}
             </label>
@@ -153,7 +166,7 @@ export function Cotizacion() {
         <PermisosLead campo={campo} turnstile={turnstile} />
       </div>
       <Boton type="submit" bloque cargando={enviando} className={estilos.enviar}>
-        {completo ? 'Enviar mi solicitud' : 'Quiero cotizar'}
+        {completo ? 'Enviar mi solicitud' : accion}
       </Boton>
     </form>
   );

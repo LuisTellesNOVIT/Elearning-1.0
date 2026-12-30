@@ -3,6 +3,7 @@
  * RN-ACT-01 y los códigos de error por fila del lote. Funciones puras: las usan la API, sus pruebas y
  * los pasos de los casos CP-EMI.
  */
+import { marcaPorClave } from '../marcas/index.js';
 import { exito, fallo, type Resultado } from '../resultado.js';
 import { esTipoDocumento, normalizarDocumento, type TipoDocumento } from '../usuarios/documento.js';
 import { normalizarApellido, normalizarNombres } from '../usuarios/nombres.js';
@@ -371,7 +372,14 @@ export function codigoEnlaceDe(razonSocial: string): string {
 
 /** URL pública del enlace (03 §4.13, enlace_activacion.url). */
 export const URL_ACTIVACION_BASE = 'https://escuela.fesegurosperu.com/a/';
-export const urlEnlace = (codigo: string): string => `${URL_ACTIVACION_BASE}${codigo}`;
+export const urlEnlace = (codigo: string, marca?: string | null): string => {
+  const sitio = marcaPorClave(marca).activacion?.sitio;
+  return sitio === undefined ? `${URL_ACTIVACION_BASE}${codigo}` : `https://${sitio}/a/${codigo}`;
+};
 /** URL corta impresa en la constancia (07 §17): «escuela.fesegurosperu.com/andina». */
-export const urlCortaEnlace = (codigo: string): string =>
-  `escuela.fesegurosperu.com/${codigo.toLowerCase()}`;
+export const urlCortaEnlace = (codigo: string, marca?: string | null): string => {
+  const sitio = marcaPorClave(marca).activacion?.sitio;
+  return sitio === undefined
+    ? `escuela.fesegurosperu.com/${codigo.toLowerCase()}`
+    : `${sitio}/a/${codigo}`;
+};

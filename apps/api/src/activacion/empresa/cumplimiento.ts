@@ -1,6 +1,8 @@
 import type { TransaccionPrisma } from '@novit/db';
 import {
   ACLARACION_SELLO,
+  marcaPorClave,
+  textoDeMarca,
   enUltimos12Meses,
   diaDeLima,
   ETIQUETAS_TIPO_CHARLA,
@@ -11,6 +13,8 @@ import {
 } from '@novit/reglas';
 import ExcelJS from 'exceljs';
 import { PDFDocument, StandardFonts } from 'pdf-lib';
+import { logoDePdf } from '../../marcas/logos-pdf.js';
+import { libroDeMarca } from '../../marcas/marca-documento.js';
 import { LOGO_FESEGUROS_PNG_BASE64 } from '../../reportes/marca-pdf.js';
 import {
   AMBAR,
@@ -62,6 +66,8 @@ export interface RegistroCapacitacion {
 }
 
 export interface DatosCumplimiento {
+  /** `aseguradora.clave` (T-178 #634); sin ella, FeSeguros. */
+  marca?: string;
   empresa: { razon_social: string; ruc: string };
   poliza: { numero: string; vigencia_desde: Date; vigencia_hasta: Date } | null;
   emitido: Date;
@@ -118,7 +124,10 @@ export async function datosCumplimiento(
       razon_social: true,
       ruc: true,
       aseguradora: {
-        select: { curso_base: { select: { id: true, titulo: true, duracion_min: true } } },
+        select: {
+          clave: true,
+          curso_base: { select: { id: true, titulo: true, duracion_min: true } },
+        },
       },
     },
   });
@@ -254,6 +263,7 @@ export async function datosCumplimiento(
     aprobadas.length * (cursoBase?.duracion_min ?? 0) +
     recientes.reduce((s, c) => s + c.duracion_min * c.asistentes.length, 0);
   return {
+    marca: empresa.aseguradora.clave,
     empresa: { razon_social: empresa.razon_social, ruc: empresa.ruc ?? '' },
     poliza:
       poliza === null
@@ -302,22 +312,28 @@ export async function pdfCumplimiento(
   pdf.setTitle(`Reporte de cumplimiento SST · ${d.empresa.razon_social}`);
   pdf.setLanguage('es-PE');
   pdf.setAuthor('NOVIT Learning');
-  pdf.setCreator('Escuela de Prevención FeSeguros');
+  pdf.setCreator(textoDeMarca('Escuela de Prevención FeSeguros', marcaPorClave(d.marca)));
   const normal = await pdf.embedFont(StandardFonts.Helvetica);
   const negrita = await pdf.embedFont(StandardFonts.HelveticaBold);
-  const logo = await pdf.embedPng(Buffer.from(LOGO_FESEGUROS_PNG_BASE64, 'base64'));
-  const l = new Lienzo(pdf, normal, negrita);
+  const logo = await logoDePdf(pdf, d.marca, LOGO_FESEGUROS_PNG_BASE64);
+  const l = new Lienzo(pdf, normal, negrita, d.marca);
   const logoAlto = 26;
-  l.pagina.drawImage(logo, {
+  logo.dibujar(l.pagina, {
     x: MARGEN,
     y: l.y - logoAlto,
     width: (logo.width / logo.height) * logoAlto,
     height: logoAlto,
   });
-  l.textos.push('FeSeguros');
+  l.textos.push(l.marca.nombre);
   l.y -= logoAlto + 14;
   const banda = 80;
-  l.pagina.drawRectangle({ x: MARGEN, y: l.y - banda, width: UTIL, height: banda, color: AZUL });
+  l.pagina.drawRectangle({
+    x: MARGEN,
+    y: l.y - banda,
+    width: UTIL,
+    height: banda,
+    color: l.color(AZUL),
+  });
   l.escribir('REPORTE DE CUMPLIMIENTO DE CAPACITACIÓN SST', MARGEN + 16, l.y - 20, {
     tam: 9,
     negrita: true,
@@ -583,5 +599,6 @@ export async function excelCumplimiento(d: DatosCumplimiento): Promise<Buffer> {
     c.width = 20;
   });
   hoja.views = [{ state: 'frozen', ySplit: 1 }];
+  libroDeMarca(libro, d.marca);
   return Buffer.from(await libro.xlsx.writeBuffer());
 }

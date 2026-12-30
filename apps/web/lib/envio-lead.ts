@@ -65,7 +65,8 @@ export interface EnvioLead {
   campo: (nombre: string) => string | null;
 }
 
-export function useEnvioLead(): EnvioLead {
+/** `marca`: `aseguradora.clave` que recibe la solicitud; sin ella, la predeterminada (T-179 #635). */
+export function useEnvioLead(marca?: string): EnvioLead {
   const [estado, setEstado] = useState<EstadoLead>({ tipo: 'editando', mensaje: null, campos: [] });
   const [enviando, setEnviando] = useState(false);
   const [captcha, setCaptcha] = useState('');
@@ -123,7 +124,7 @@ export function useEnvioLead(): EnvioLead {
           acepta_privacidad: datos.get('acepta_privacidad') === 'on',
           captcha: respuestaCaptcha,
           utm: leerUtm(),
-          ...(aseguradora ? { aseguradora_id: aseguradora } : {}),
+          ...(aseguradora ? { aseguradora_id: aseguradora } : marca !== undefined ? { marca } : {}),
         }),
       });
       const cuerpo = (await r.json().catch(() => null)) as {

@@ -289,6 +289,7 @@ Unidad de capacitación con evaluación final y certificado. · borrado lógico
 | --- | --- | --- | --- | --- |
 | `empresa_id` | UUID | FK | S | Nulo = curso del catálogo general (visible para todas las empresas de su marca; ver aseguradora_id). |
 | `aseguradora_id` | UUID | FK | S | → aseguradora a la que se reserva un curso general. Nulo = todas, o curso propio de una empresa (CHECK curso_marca_solo_general). No se reserva si otra aseguradora ya lo usa (trigger curso_marca_sin_uso_ajeno) (RN-ORG-09, T-172 #625). |
+| `aseguradora_tipo` | enum aseguradora_tipo |  | S | Curso general que comparten todas las aseguradoras de un tipo: los de prevención son de FeSeguros y de Grandia, y una IAFAS no los ve. Solo con empresa_id y aseguradora_id nulos (CHECK curso_tipo_solo_compartido); no se limita si una aseguradora de otro tipo ya lo usa (trigger curso_tipo_sin_uso_ajeno) (RN-ORG-09, T-178 #634). |
 | `sensible` | BOOLEAN |  | N | Default false. El gestor del plan y el asesor ven de este curso solo cantidades. Solo en un curso reservado a una marca (CHECK curso_sensible_de_una_marca) (RN-SEG-15, T-172 #625). |
 | `categoria_id` | UUID | FK | N |  |
 | `codigo` | VARCHAR(6) | UQ | N | 2 a 6 caracteres A-Z0-9 en mayúsculas (SST, EPP, ALT, LOTO, INC, RCP). Único entre el catálogo general y los cursos de cada empresa: índice único parcial (codigo) WHERE empresa_id IS NULL, índice único (empresa_id, codigo) y la API rechaza en una empresa un código del catálogo general. No cambia una vez publicado (RN-CUR-08, decisión #15). No se libera: un curso archivado o eliminado lo conserva (decisión #171). |
@@ -693,7 +694,7 @@ Constancia verificable por código y QR.
 | `matricula_id` | UUID | FK | N | UQ por emisión. |
 | `usuario_id` | UUID | FK | N |  |
 | `curso_id` | UUID | FK | N |  |
-| `codigo` | VARCHAR(32) | UQ | N | Formato <PREFIJO DE LA MARCA>-<CÓDIGO CURSO>-<AÑO>-<8 caracteres aleatorios>, p. ej. FS-SST-2026-7KQ2M9XA; prefijos FS y SN (CHECK certificado_codigo_formato, T-172 #625) (RN-CER-03, decisiones #15 y #27). |
+| `codigo` | VARCHAR(32) | UQ | N | Formato <PREFIJO DE LA MARCA>-<CÓDIGO CURSO>-<AÑO>-<8 caracteres aleatorios>, p. ej. FS-SST-2026-7KQ2M9XA; prefijos FS, SN y GR (CHECK certificado_codigo_formato, T-172 #625) (RN-CER-03, decisiones #15 y #27). |
 | `nota` | NUMERIC(4,1) |  | N |  |
 | `emitido_en` | DATE |  | N | Fecha de aprobación, en hora de Lima (P-103, #201). |
 | `vence_en` | DATE | IX | N | emitido_en + vigencia (12 meses) (RN-CER-02). En una recertificación, el nuevo vale desde su propia emisión (decisión #25). |

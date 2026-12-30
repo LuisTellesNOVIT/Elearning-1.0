@@ -35,6 +35,7 @@ import { CabeceraPantalla } from '../../../admin/comun/cabecera-pantalla';
 import tabla from '../../../admin/comun/tabla.module.css';
 import estilos from './activacion.module.css';
 import { CargaExcel } from './carga-excel';
+import { useTexto } from '../../../../components/marca';
 
 /**
  * Consola › Activación (HU-S05 #79; DF §6.6; prototipo: Superadmin NOVIT → Activación). Indicadores,
@@ -81,6 +82,7 @@ function empresaInicial(): string | null {
 }
 
 function ContenidoActivacion() {
+  const tx = useTexto();
   const [datos, setDatos] = useState<ActivacionAseguradora | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [aviso, setAviso] = useState<Aviso | null>(null);
@@ -138,8 +140,9 @@ function ContenidoActivacion() {
         descripcion={
           <p>
             Cada póliza SCTR emitida en Emifast crea la empresa y pre-matricula a sus trabajadores.
-            Aquí FeSeguros ve qué empresas arrancan, cuáles no y qué trabajadores fuera de planilla
-            hay que incluir en la póliza.
+            {tx(
+              'Aquí FeSeguros ve qué empresas arrancan, cuáles no y qué trabajadores fuera de planilla hay que incluir en la póliza.',
+            )}
           </p>
         }
         acciones={

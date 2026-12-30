@@ -15,6 +15,7 @@ import {
   PieOperador,
 } from '@novit/ui';
 import {
+  correoAyudaDe,
   normalizarCorreo,
   normalizarDocumento,
   POLITICA_PRIVACIDAD,
@@ -78,17 +79,14 @@ const TIPOS: { valor: TipoDocumento; etiqueta: string }[] = [
 
 const CARGOS = ['Operario', 'Ayudante', 'Oficial', 'Capataz', 'Supervisor', 'Jefe / gerente'];
 
-const AYUDA = 'ayuda.escuela@fesegurosperu.com';
-
 /** Texto provisional de la política (RN-ACT-08): lo entrega NOVIT; no puede publicarse así. */
-const TEXTO_PRIVACIDAD =
-  '[BORRADOR] Política de privacidad de la Escuela de Prevención. FeSeguros y NOVIT Learning ' +
+const textoPrivacidad = (nombre: string, ayuda: string | null) =>
+  `[BORRADOR] Política de privacidad de la Escuela de Prevención. ${nombre} y NOVIT Learning ` +
   'tratan tu documento, nombres, correo y avance en los cursos solo para darte la capacitación ' +
   'en seguridad y salud en el trabajo que contrató tu empresa, emitir tus certificados e informar ' +
   'a tu empresa de tu avance, según la Ley 29733. Puedes pedir el acceso, la rectificación o la ' +
-  'cancelación de tus datos escribiendo a ' +
-  AYUDA +
-  '. Este texto es un borrador y será reemplazado por el que entregue NOVIT.';
+  `cancelación de tus datos ${ayuda === null ? 'a través de tu empresa' : `escribiendo a ${ayuda}`}. ` +
+  'Este texto es un borrador y será reemplazado por el que entregue NOVIT.';
 
 /** El mismo borrador, para los afiliados de un plan de salud (T-173 #626). */
 const privacidadDeSalud = (portal: string, nombre: string) =>
@@ -132,6 +130,7 @@ export function Activacion({ codigo, origen, token }: PropsActivacion) {
   const claveMarca = useClaveMarca();
   const ingresar = rutaIngresar(claveMarca);
   const deSalud = marca.tipo === 'iafas';
+  const ayuda = correoAyudaDe(marca.clave);
   const [paso, setPaso] = useState<Paso>('cargando');
   const [enlace, setEnlace] = useState<Enlace | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -526,7 +525,13 @@ export function Activacion({ codigo, origen, token }: PropsActivacion) {
               <h1 className={estilos.titulo}>No podemos activar tu cuenta</h1>
               <Alerta tono="error">{error}</Alerta>
               <p className={estilos.nota}>
-                Si necesitas ayuda, escríbenos a <b>{AYUDA}</b>.
+                {ayuda === null ? (
+                  'Si necesitas ayuda, pregunta a la persona encargada en tu empresa.'
+                ) : (
+                  <>
+                    Si necesitas ayuda, escríbenos a <b>{ayuda}</b>.
+                  </>
+                )}
               </p>
             </>
           ) : null}
@@ -575,10 +580,10 @@ export function Activacion({ codigo, origen, token }: PropsActivacion) {
               </Boton>
               <p className={estilos.pie}>
                 ¿Ya activaste tu cuenta? <Link href={ingresar}>Ingresa con DNI + PIN</Link>
-                {deSalud ? null : (
+                {deSalud || ayuda === null ? null : (
                   <>
                     <br />
-                    ¿Ayuda? <b>{AYUDA}</b>
+                    ¿Ayuda? <b>{ayuda}</b>
                   </>
                 )}
               </p>
@@ -783,7 +788,9 @@ export function Activacion({ codigo, origen, token }: PropsActivacion) {
                 }}
               />
               <div className={estilos.privacidad} tabIndex={0} aria-label="Política de privacidad">
-                {deSalud ? privacidadDeSalud(marca.nombrePortal, marca.nombre) : TEXTO_PRIVACIDAD}{' '}
+                {deSalud
+                  ? privacidadDeSalud(marca.nombrePortal, marca.nombre)
+                  : textoPrivacidad(marca.nombre, ayuda)}{' '}
                 (versión {POLITICA_PRIVACIDAD.version})
               </div>
               <Casilla
@@ -1006,12 +1013,12 @@ export function Activacion({ codigo, origen, token }: PropsActivacion) {
                 {t(
                   'Avisamos a la responsable de tu empresa. Si eres tú, pídele ayuda a tu supervisor',
                 )}
-                {deSalud ? (
+                {deSalud || ayuda === null ? (
                   '.'
                 ) : (
                   <>
                     {' '}
-                    o escríbenos a <b>{AYUDA}</b>.
+                    o escríbenos a <b>{ayuda}</b>.
                   </>
                 )}
               </p>

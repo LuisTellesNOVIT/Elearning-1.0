@@ -37,6 +37,9 @@ describe('RN-ORG-07 · T-173: marca que muestra la web', () => {
   it.each([
     ['/sanna/ingresar', null, 'sanna', 'sanna'],
     ['/feseguros/ingresar', 'sanna', 'feseguros', 'feseguros'],
+    ['/grandia/ingresar', 'feseguros', 'grandia', 'grandia'],
+    ['/grandia', 'sanna', 'grandia', 'sanna'],
+    ['/catalogo?marca=grandia', null, 'grandia', 'grandia'],
     ['/sanna', null, 'sanna', null],
     ['/recuperar?marca=sanna', null, 'sanna', 'sanna'],
     ['/recuperar?marca=otra', 'sanna', 'sanna', 'sanna'],

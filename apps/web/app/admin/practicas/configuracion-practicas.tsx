@@ -16,6 +16,7 @@ import repasos from '../repasos/repasos.module.css';
 import { ErrorApi } from '../usuarios/api';
 import { type ConfiguracionPractica, guardarConfiguracion, usarGeneral } from './api';
 import estilos from './practicas.module.css';
+import { useTexto } from '../../../components/marca';
 
 const QUIENES: readonly { valor: QuienRegistra; texto: string }[] = [
   { valor: 'supervisor_y_admin', texto: 'Supervisor y admin de empresa' },
@@ -38,6 +39,7 @@ const valoresDe = (c: ConfiguracionPractica): ConfigPractica => ({
 });
 
 export function ConfiguracionPracticas({ inicial }: { inicial: ConfiguracionPractica }) {
+  const tx = useTexto();
   const [guardada, setGuardada] = useState(inicial);
   const [v, setV] = useState<ConfigPractica>(() => valoresDe(inicial));
   const [aviso, setAviso] = useState<{ tono: 'exito' | 'error'; texto: string } | null>(null);
@@ -217,7 +219,9 @@ export function ConfiguracionPracticas({ inicial }: { inicial: ConfiguracionPrac
       <Ventana
         abierta={preguntando}
         titulo="¿Volver a la configuración general?"
-        descripcion="Tu empresa dejará la suya y seguirá la de tu aseguradora, también cuando cambie."
+        descripcion={tx(
+          'Tu empresa dejará la suya y seguirá la de tu aseguradora, también cuando cambie.',
+        )}
         alCerrar={() => {
           setPreguntando(false);
         }}

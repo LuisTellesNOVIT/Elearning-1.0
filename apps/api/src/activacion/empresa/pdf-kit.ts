@@ -1,6 +1,13 @@
-import { CORREO_AYUDA_ACTIVACION, mensajeKit, urlCortaEnlace } from '@novit/reglas';
+import {
+  correoAyudaDe,
+  marcaPorClave,
+  mensajeKit,
+  textoDeMarca,
+  urlCortaEnlace,
+} from '@novit/reglas';
 import type { rgb } from 'pdf-lib';
 import { PDFDocument, StandardFonts } from 'pdf-lib';
+import { logoDePdf } from '../../marcas/logos-pdf.js';
 import { LOGO_FESEGUROS_PNG_BASE64 } from '../../reportes/marca-pdf.js';
 import {
   AZUL,
@@ -26,17 +33,19 @@ export async function pdfKitArranque(d: {
   curso: string | null;
   enlace: string;
   qrPng: Uint8Array;
+  /** `aseguradora.clave` (T-178 #634). */
+  marca?: string | null;
 }): Promise<{ contenido: Buffer; textos: string[] }> {
   const doc = await PDFDocument.create();
   doc.setTitle(`Kit de arranque · ${d.empresa}`);
   doc.setLanguage('es-PE');
   doc.setAuthor('NOVIT Learning');
-  doc.setCreator('Escuela de Prevención FeSeguros');
+  doc.setCreator(textoDeMarca('Escuela de Prevención FeSeguros', marcaPorClave(d.marca)));
   const normal = await doc.embedFont(StandardFonts.Helvetica);
   const negrita = await doc.embedFont(StandardFonts.HelveticaBold);
-  const logo = await doc.embedPng(Buffer.from(LOGO_FESEGUROS_PNG_BASE64, 'base64'));
+  const logo = await logoDePdf(doc, d.marca, LOGO_FESEGUROS_PNG_BASE64);
   const qr = await doc.embedPng(d.qrPng);
-  const l = new Lienzo(doc, normal, negrita);
+  const l = new Lienzo(doc, normal, negrita, d.marca);
   const ancho = l.pagina.getWidth();
   const centrado = (
     t: string,
@@ -54,7 +63,7 @@ export async function pdfKitArranque(d: {
     y: l.y + MARGEN - banda,
     width: ancho,
     height: banda,
-    color: AZUL,
+    color: l.color(AZUL),
   });
   l.y -= 22;
   centrado('ESCUELA DE PREVENCIÓN', 10, { negrita: true, color: BLANCO });
@@ -84,9 +93,10 @@ export async function pdfKitArranque(d: {
   }
   l.y -= 10;
   centrado('¿SIN CÁMARA? ENTRA A', 9, { negrita: true, color: GRIS });
-  centrado(urlCortaEnlace(d.codigo), 15, { negrita: true, color: AZUL });
-  centrado('AYUDA POR CORREO', 9, { negrita: true, color: GRIS });
-  centrado(CORREO_AYUDA_ACTIVACION, 11);
+  centrado(urlCortaEnlace(d.codigo, d.marca), 15, { negrita: true, color: AZUL });
+  const ayuda = correoAyudaDe(d.marca);
+  centrado(ayuda === null ? 'AYUDA' : 'AYUDA POR CORREO', 9, { negrita: true, color: GRIS });
+  centrado(ayuda ?? 'Pregunta a la persona encargada en tu empresa', 11);
   l.y -= 6;
   centrado('Gratis para ti · Certificado al aprobar · Avanza a tu ritmo, en obra o en casa', 9.5);
   centrado('¿Sin celular o sin correo? Pide a tu supervisor la charla de capacitación.', 9.5, {
@@ -98,13 +108,13 @@ export async function pdfKitArranque(d: {
   // ── Página 2: guía para el responsable ──────────────────────────────────────
   l.nuevaPagina();
   const logoAlto = 26;
-  l.pagina.drawImage(logo, {
+  logo.dibujar(l.pagina, {
     x: MARGEN,
     y: l.y - logoAlto,
     width: (logo.width / logo.height) * logoAlto,
     height: logoAlto,
   });
-  l.textos.push('FeSeguros');
+  l.textos.push(l.marca.nombre);
   l.y -= logoAlto + 24;
   l.escribir('KIT DE ARRANQUE · PARA EL RESPONSABLE DE LA EMPRESA', MARGEN, l.y, {
     tam: 9,
@@ -128,7 +138,12 @@ export async function pdfKitArranque(d: {
   l.seccion('1. Reenvía este mensaje al grupo de WhatsApp de tu obra');
   l.y -= 8;
   // Sin emojis en el PDF: Helvetica (WinAnsi) no los tiene. El panel los muestra al copiar.
-  const sinEmojis = mensajeKit({ empresa: d.empresa, enlace: d.enlace, curso: d.curso })
+  const sinEmojis = mensajeKit({
+    empresa: d.empresa,
+    enlace: d.enlace,
+    curso: d.curso,
+    marca: d.marca,
+  })
     .replace(/(\d)\uFE0F?\u20E3/gu, '$1.')
     .replace(/[\p{Extended_Pictographic}\uFE0F]/gu, '')
     .trim();

@@ -1,0 +1,120 @@
+/* Lo propio de la landing de Grandia (T-179, #635); la base es la de FeSeguros. */
+.logo {
+  display: inline-flex;
+}
+
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.tema {
+  margin-top: 32px;
+}
+
+.tema h3 {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: baseline;
+  padding-bottom: 10px;
+  border-bottom: 3px solid var(--color-acento);
+  font-size: 1.3125rem;
+}
+
+.tema h3 span {
+  color: var(--color-texto-secundario);
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+
+.tema .cursos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px 14px;
+  margin: 18px 0 0;
+  list-style: none;
+}
+
+.tema:last-of-type {
+  margin-bottom: 32px;
+}
+
+.cursos a {
+  display: grid;
+  gap: 8px;
+  color: var(--color-texto);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  line-height: 1.3;
+  text-decoration: none;
+}
+
+.cursos img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  border-radius: 12px;
+  object-fit: cover;
+  transition: transform 0.2s ease;
+}
+
+.cursos a:hover img {
+  transform: translateY(-3px);
+}
+
+.cursos a:hover span {
+  color: var(--color-primario);
+  text-decoration: underline;
+}
+
+.planes {
+  display: grid;
+  gap: 32px;
+  align-items: start;
+}
+
+.planes form,
+.planes > :global([id='cotizar']) {
+  border: 1px solid var(--color-borde);
+  box-shadow: var(--sombra-suave);
+}
+
+.oferta {
+  display: grid;
+  gap: 20px;
+}
+
+.oferta dt {
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.oferta dd {
+  margin-bottom: 14px;
+}
+
+@media (min-width: 700px) {
+  .tema .cursos {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 960px) {
+  .tema .cursos {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  .planes {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+    gap: 56px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cursos img {
+    transition: none;
+  }
+}

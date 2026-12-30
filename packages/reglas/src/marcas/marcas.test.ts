@@ -161,6 +161,30 @@ describe('T-172 (#625) vocabulario por tipo', () => {
   });
 });
 
+describe('T-178 (#634) Grandia, una EPS con los cursos de FeSeguros', () => {
+  const grandia = marcaPorClave('grandia');
+
+  it('mismo tipo y mismas palabras que FeSeguros, con su nombre, su prefijo y «EPS»', () => {
+    expect(grandia).toMatchObject({ tipo: 'seguros', entidad: 'EPS', prefijoCertificado: 'GR' });
+    expect(textoDeMarca('Los trabajadores de FeSeguros, tu aseguradora', grandia)).toBe(
+      'Los trabajadores de Grandia EPS, tu EPS',
+    );
+    const texto = 'Los trabajadores de FeSeguros, tu aseguradora';
+    expect(textoDeMarca(texto, marcaPorClave('feseguros'))).toBe(texto);
+  });
+
+  it('cada marca tiene su prefijo de certificado, su logo y su color', () => {
+    const todas = Object.values(MARCAS);
+    for (const dato of [
+      todas.map((m) => m.prefijoCertificado),
+      todas.map((m) => m.logo?.color),
+      todas.map((m) => m.colores.primario),
+    ]) {
+      expect(new Set(dato).size).toBe(todas.length);
+    }
+  });
+});
+
 describe('RN-ORG-10 (T-172 #625): empresa cliente de una IAFAS', () => {
   const empresa = (tipo: 'cliente' | 'plan_salud', clave: string, deSalud: boolean) =>
     marcaPorClave(

@@ -22,7 +22,7 @@ export async function marcaDeEmpresa(tx: TransaccionPrisma, empresaId: string): 
   return claveDeEmpresa(e);
 }
 
-const hex = (color: string): RGB => {
+export const hexARgb = (color: string): RGB => {
   const n = Number.parseInt(color.slice(1), 16);
   return rgb((n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255);
 };
@@ -47,8 +47,8 @@ const mismo = (a: RGB, b: RGB): boolean =>
 export function colorDeMarca(color: RGB, clave: string | null | undefined): RGB {
   const m = marcaPorClave(clave);
   if (m.clave === CLAVE_MARCA_PREDETERMINADA) return color;
-  const par = EQUIVALENCIAS.find(([de]) => mismo(color, hex(de)));
-  return par === undefined ? color : hex(m.colores[par[1]]);
+  const par = EQUIVALENCIAS.find(([de]) => mismo(color, hexARgb(de)));
+  return par === undefined ? color : hexARgb(m.colores[par[1]]);
 }
 
 /** Pasa a la marca los textos, los colores y los nombres de las hojas de un libro ya armado. */

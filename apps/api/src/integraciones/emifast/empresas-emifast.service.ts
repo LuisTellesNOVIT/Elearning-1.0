@@ -463,7 +463,7 @@ export class EmpresasEmifastService {
     });
     const empresa = await tx.empresa.findUniqueOrThrow({
       where: { id: empresaId },
-      select: { razon_social: true, ruc: true },
+      select: { razon_social: true, ruc: true, aseguradora: { select: { clave: true } } },
     });
     const enlace = await tx.enlaceActivacion.findUnique({
       where: { empresa_id: empresaId },
@@ -473,11 +473,13 @@ export class EmpresasEmifastService {
     if (enlace === null) {
       // Primera póliza: se crea el enlace y sale el Kit de arranque (RN-ACT-16).
       const codigo = await codigoLibre(tx, contexto, empresa.razon_social);
-      const url = urlEnlace(codigo);
+      const marca = empresa.aseguradora.clave;
+      const url = urlEnlace(codigo, marca);
       const qr = await guardarQrYAfiche(this.almacen, {
         codigo,
         url,
         razonSocial: empresa.razon_social,
+        marca,
       });
       await tx.enlaceActivacion.create({
         data: {
@@ -631,6 +633,7 @@ export class EmpresasEmifastService {
           id: true,
           razon_social: true,
           ruc: true,
+          aseguradora: { select: { clave: true } },
           enlace_activacion: { select: { codigo: true, url: true } },
         },
       }),
@@ -655,7 +658,7 @@ export class EmpresasEmifastService {
     }
     if (avisos.kit && empresa.enlace_activacion !== null) {
       const { codigo, url } = empresa.enlace_activacion;
-      await this.asegurarArchivos(codigo, url, empresa.razon_social);
+      await this.asegurarArchivos(codigo, url, empresa.razon_social, empresa.aseguradora.clave);
       await this.avisos.kitArranque({
         clave: `emifast-lote:${loteId}:kit`,
         empresaId: empresa.id,
@@ -701,10 +704,11 @@ export class EmpresasEmifastService {
     codigo: string,
     url: string,
     razonSocial: string,
+    marca: string,
   ): Promise<Buffer> {
     const png = await this.almacen.leer(claveQr(codigo));
     if (png !== null && (await this.almacen.existe(claveAfiche(codigo)))) return png;
-    await guardarQrYAfiche(this.almacen, { codigo, url, razonSocial });
+    await guardarQrYAfiche(this.almacen, { codigo, url, razonSocial, marca });
     return (await this.almacen.leer(claveQr(codigo))) ?? (await qrPng(url));
   }
 
@@ -722,6 +726,7 @@ export class EmpresasEmifastService {
             select: {
               id: true,
               razon_social: true,
+              aseguradora: { select: { clave: true } },
               enlace_activacion: { select: { codigo: true, url: true } },
             },
           },
@@ -731,11 +736,13 @@ export class EmpresasEmifastService {
       let enlace = poliza.empresa.enlace_activacion;
       if (enlace === null) {
         const codigo = await codigoLibre(tx, contexto, poliza.empresa.razon_social);
-        const url = urlEnlace(codigo);
+        const marca = poliza.empresa.aseguradora.clave;
+        const url = urlEnlace(codigo, marca);
         const qr = await guardarQrYAfiche(this.almacen, {
           codigo,
           url,
           razonSocial: poliza.empresa.razon_social,
+          marca,
         });
         await tx.enlaceActivacion.create({
           data: {
@@ -756,11 +763,12 @@ export class EmpresasEmifastService {
       r.enlace.codigo,
       r.enlace.url,
       r.poliza.empresa.razon_social,
+      r.poliza.empresa.aseguradora.clave,
     );
     return {
       codigo: r.enlace.codigo,
       url: r.enlace.url,
-      url_corta: urlCortaEnlace(r.enlace.codigo),
+      url_corta: urlCortaEnlace(r.enlace.codigo, r.poliza.empresa.aseguradora.clave),
       qr_png_base64: png.toString('base64'),
       qr_svg: await qrSvg(r.enlace.url),
       vigente_hasta: dia(r.poliza.vigencia_hasta),

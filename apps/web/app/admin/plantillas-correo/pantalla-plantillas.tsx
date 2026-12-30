@@ -8,7 +8,7 @@
  * - RN-NOT-09: los días, el umbral o la frecuencia.
  * - RN-NOT-10: modo de pruebas (solo NOVIT).
  */
-import type { RolCorreo } from '@novit/reglas';
+import { type RolCorreo, textoDeMarca } from '@novit/reglas';
 import {
   Alerta,
   Boton,
@@ -192,7 +192,7 @@ export function ContenidoPlantillas({ esNovit }: { esNovit: boolean }) {
   }
   const roles = ROLES.map((r) => ({
     ...r,
-    nombre: nombreDeRol(r.rol, r.nombre, marca.tipo),
+    nombre: textoDeMarca(nombreDeRol(r.rol, r.nombre, marca.tipo), marca),
     plantillas: plantillas.filter((p) => p.rol === r.rol),
   })).filter((r) => r.plantillas.length > 0);
   const actual = plantillas.find((p) => p.clave === clave) ?? roles[0]?.plantillas[0];

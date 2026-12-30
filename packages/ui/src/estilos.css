@@ -102,13 +102,13 @@ a:hover {
 }
 
 .fs-boton--primario {
-  background: var(--color-primario);
+  background: var(--boton-fondo, var(--color-primario));
   color: var(--color-superficie);
   box-shadow: var(--sombra-primario);
 }
 
 .fs-boton--primario:hover:not(:disabled) {
-  background: var(--color-primario-oscuro);
+  background: var(--boton-encima, var(--color-primario-oscuro));
   transform: translateY(-1px);
 }
 

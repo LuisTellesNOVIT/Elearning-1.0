@@ -214,7 +214,7 @@ export class ComunidadesService {
                   id: dto.curso_id,
                   estado: 'publicado',
                   eliminado_en: null,
-                  ...cursosDeLaEmpresa(empresaId),
+                  ...(await cursosDeLaEmpresa(tx, empresaId)),
                 },
                 select: { id: true },
               });

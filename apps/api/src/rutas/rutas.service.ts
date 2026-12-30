@@ -461,7 +461,7 @@ async function validarCursos(
     where: {
       id: { in: cursos.map((c) => c.curso_id) },
       eliminado_en: null,
-      ...cursosDeLaEmpresa(empresaId),
+      ...(await cursosDeLaEmpresa(tx, empresaId)),
     },
     select: { id: true, estado: true },
   });
