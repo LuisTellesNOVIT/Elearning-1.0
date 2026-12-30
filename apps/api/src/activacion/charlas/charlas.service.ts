@@ -273,7 +273,7 @@ export class CharlasService {
         where: {
           id: dto.curso_id,
           estado: 'publicado',
-          ...cursosDeLaEmpresa(empresaId),
+          ...(await cursosDeLaEmpresa(tx, empresaId)),
         },
         select: { id: true },
       });

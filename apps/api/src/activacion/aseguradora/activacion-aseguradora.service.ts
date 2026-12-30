@@ -231,6 +231,7 @@ export class ActivacionAseguradoraService {
               select: {
                 razon_social: true,
                 ruc: true,
+                aseguradora: { select: { clave: true } },
                 polizas: {
                   where: { estado: { not: 'anulada' } },
                   select: {
@@ -282,6 +283,8 @@ export class ActivacionAseguradoraService {
             a.apellido_paterno.localeCompare(b.apellido_paterno, 'es') ||
             a.nombres.localeCompare(b.nombres, 'es'),
         );
+        // El libro lleva la marca de sus empresas; NOVIT trabaja con una compañía a la vez.
+        const marcas = new Set(filas.map((f) => f.empresa.aseguradora.clave));
         return this.cotizacion.enviar(
           orden.map((f) => ({
             ruc: f.empresa.ruc ?? '',
@@ -297,6 +300,7 @@ export class ActivacionAseguradoraService {
             aprobada_en: f.resuelto_en,
           })),
           ahora,
+          marcas.size === 1 ? [...marcas][0] : null,
         );
       },
       { timeout: TIEMPO_LECTURA_MS },
@@ -371,6 +375,7 @@ export class ActivacionAseguradoraService {
         select: {
           id: true,
           razon_social: true,
+          aseguradora: { select: { clave: true } },
           enlace_activacion: { select: { codigo: true, url: true } },
           usuarios: {
             where: {
@@ -410,7 +415,12 @@ export class ActivacionAseguradoraService {
       !(await this.almacen.existe(claveQr(codigo))) ||
       !(await this.almacen.existe(claveAfiche(codigo)))
     ) {
-      await guardarQrYAfiche(this.almacen, { codigo, url, razonSocial: datos.razon_social });
+      await guardarQrYAfiche(this.almacen, {
+        codigo,
+        url,
+        razonSocial: datos.razon_social,
+        marca: datos.aseguradora.clave,
+      });
     }
     const ventana = Math.floor(ahora.getTime() / VENTANA_KIT_MS);
     for (const a of datos.usuarios) {

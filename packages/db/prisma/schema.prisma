@@ -984,6 +984,8 @@ model Curso {
   empresa_id                    String?     @db.Uuid
   /// T-172 (#625): curso general de una sola marca. Nulo = de todas, o curso propio de una empresa.
   aseguradora_id                String?     @db.Uuid
+  /// T-178 (#634): curso general compartido por las aseguradoras de un tipo. Excluye aseguradora_id (CHECK).
+  aseguradora_tipo              AseguradoraTipo?
   categoria_id                  String      @db.Uuid
   /// RN-CUR-08, decisión #15: 2 a 6 caracteres A-Z0-9 (CHECK en SQL). Único parcial en el catálogo
   /// general y único (empresa_id, codigo) en cada empresa.

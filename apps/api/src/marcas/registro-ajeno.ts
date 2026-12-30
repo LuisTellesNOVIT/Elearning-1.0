@@ -75,7 +75,10 @@ export async function nombraRegistroAjeno(
         UNION ALL SELECT aseguradora_id FROM usuario WHERE id = ANY(${ids}::uuid[])
         UNION ALL SELECT aseguradora_id FROM lead WHERE id = ANY(${ids}::uuid[])
       )
-      SELECT 1 FROM duenio WHERE aseguradora_id <> ${marcaId}::uuid LIMIT 1`,
+      SELECT 1 FROM duenio WHERE aseguradora_id <> ${marcaId}::uuid
+      UNION ALL SELECT 1 FROM de_curso d JOIN curso c ON c.id = d.curso_id
+        JOIN aseguradora a ON a.id = ${marcaId}::uuid WHERE c.aseguradora_tipo <> a.tipo
+      LIMIT 1`,
   );
   return filas.length > 0;
 }

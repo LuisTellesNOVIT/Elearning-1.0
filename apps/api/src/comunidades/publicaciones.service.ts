@@ -467,7 +467,7 @@ export class PublicacionesService {
           where: {
             id: dto.curso_id,
             eliminado_en: null,
-            ...cursosDeLaEmpresa(acceso.comunidad.empresa_id),
+            ...(await cursosDeLaEmpresa(tx, acceso.comunidad.empresa_id)),
           },
           select: { id: true },
         });

@@ -25,6 +25,7 @@ import {
 import { CabeceraPantalla } from '../../../admin/comun/cabecera-pantalla';
 import tabla from '../../../admin/comun/tabla.module.css';
 import estilos from './equipo.module.css';
+import { useTexto } from '../../../../components/marca';
 
 /**
  * Consola › Equipo (HU-S06 #325, P-157 #321; DF §6.7). Admin de aseguradora y superadmin: lista,
@@ -45,6 +46,7 @@ type Aviso = { tono: 'exito' | 'error'; texto: string };
 const mensajeDe = (e: unknown, defecto: string) => (e instanceof ErrorApi ? e.message : defecto);
 
 function ContenidoEquipo({ perfil }: { perfil: Perfil }) {
+  const tx = useTexto();
   const [lista, setLista] = useState<ListaEquipo | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [aviso, setAviso] = useState<Aviso | null>(null);
@@ -164,7 +166,7 @@ function ContenidoEquipo({ perfil }: { perfil: Perfil }) {
                 <th scope="col">Nombre</th>
                 <th scope="col">Documento</th>
                 <th scope="col">Rol</th>
-                <th scope="col">Aseguradora</th>
+                <th scope="col">{tx('Aseguradora')}</th>
                 <th scope="col">Estado</th>
                 <th scope="col">Acciones</th>
               </tr>
@@ -187,7 +189,7 @@ function ContenidoEquipo({ perfil }: { perfil: Perfil }) {
                   <td data-columna="Documento">
                     {m.tipo_documento.toUpperCase()} {m.nro_documento}
                   </td>
-                  <td data-columna="Rol">{ROLES_EQUIPO[m.rol]}</td>
+                  <td data-columna="Rol">{tx(ROLES_EQUIPO[m.rol])}</td>
                   <td data-columna="Aseguradora">{m.aseguradora?.razon_social ?? '—'}</td>
                   <td data-columna="Estado">
                     <Etiqueta tono={ESTADOS[m.estado].tono}>{ESTADOS[m.estado].etiqueta}</Etiqueta>
@@ -259,6 +261,7 @@ function FormularioMiembro({
   alCrear: () => void;
   alVolver: () => void;
 }) {
+  const tx = useTexto();
   const [error, setError] = useState<ErrorApi | null>(null);
   const [guardando, setGuardando] = useState(false);
   const [rol, setRol] = useState<RolEquipo>('admin_aseguradora');
@@ -298,7 +301,7 @@ function FormularioMiembro({
     return (
       <div className={`usuarios-formulario ${estilos.formulario}`} aria-live="polite">
         <Alerta tono="exito" titulo="Invitación enviada">
-          {nombreCompleto(creado)} quedó invitado ({ROLES_EQUIPO[creado.rol]}). Le enviamos por
+          {nombreCompleto(creado)} quedó invitado ({tx(ROLES_EQUIPO[creado.rol])}). Le enviamos por
           correo el enlace para activar su cuenta; vence en 7 días.
         </Alerta>
         <div className="usuarios-acciones">
@@ -400,7 +403,7 @@ function FormularioMiembro({
         <CampoSeleccion
           name="rol"
           etiqueta="Rol"
-          opciones={OPCIONES_ROL}
+          opciones={OPCIONES_ROL.map((o) => ({ ...o, etiqueta: tx(o.etiqueta) }))}
           value={rol}
           onChange={(evento) => {
             setRol(evento.target.value as RolEquipo);
@@ -411,7 +414,7 @@ function FormularioMiembro({
         {rol === 'admin_aseguradora' && unica === undefined ? (
           <CampoSeleccion
             name="aseguradora_id"
-            etiqueta="Aseguradora"
+            etiqueta={tx('Aseguradora')}
             marcador="Seleccionar"
             opciones={aseguradoras.map((a) => ({ valor: a.id, etiqueta: a.razon_social }))}
             required
@@ -420,7 +423,7 @@ function FormularioMiembro({
         ) : null}
       </div>
       {rol === 'admin_aseguradora' && unica !== undefined ? (
-        <p className="usuarios-persona__detalle">Aseguradora: {unica.razon_social}</p>
+        <p className="usuarios-persona__detalle">{tx('Aseguradora')}: {unica.razon_social}</p>
       ) : null}
       {rol === 'admin_aseguradora' && unica !== undefined && campo('aseguradora_id') !== null ? (
         <Alerta tono="error">{campo('aseguradora_id')}</Alerta>

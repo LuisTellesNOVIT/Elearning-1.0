@@ -227,6 +227,7 @@ export class ActivacionEmpresaController {
       poliza: d.poliza?.numero ?? null,
       trabajadores: d.trabajadores,
       curso: d.empresa.curso_base,
+      marca: d.marca,
       enlace: enlaceConCanal(d.enlace.url, 'enlace_empresa'),
       qrPng: await qrPng(enlaceConCanal(d.enlace.url, 'afiche')),
     });

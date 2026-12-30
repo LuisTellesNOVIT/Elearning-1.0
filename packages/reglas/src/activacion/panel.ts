@@ -5,6 +5,7 @@
  * (los aplica) y la web (los muestra).
  */
 
+import { marcaPorClave } from '../marcas/index.js';
 import { enUltimos12Meses } from './activacion-pct.js';
 import { diaDeLima } from './poliza.js';
 
@@ -52,6 +53,11 @@ export const MENSAJES_PANEL = {
 
 /** Correo de ayuda que muestran la pantalla del trabajador, el kit y el afiche (prototipo). */
 export const CORREO_AYUDA_ACTIVACION = 'ayuda.escuela@fesegurosperu.com';
+/** Correo de ayuda de la marca; nulo si la ayuda la da la empresa (T-178 #634). */
+export const correoAyudaDe = (marca?: string | null): string | null => {
+  const propio = marcaPorClave(marca).activacion;
+  return propio === undefined ? CORREO_AYUDA_ACTIVACION : propio.ayuda;
+};
 
 /** Límites de RN-ACT-09, RN-ACT-12 y P-119 (#218). */
 export const LIMITES_PANEL = {
@@ -234,16 +240,25 @@ export function enlaceConCanal(
  * RN-ACT-16: mensaje del Kit de arranque para el grupo de la obra (prototipo «Kit de arranque»). La
  * empresa lo reenvía desde su propio WhatsApp; la plataforma no lo envía por WhatsApp (CP-ACT-16).
  */
-export function mensajeKit(d: { empresa: string; enlace: string; curso: string | null }): string {
+export function mensajeKit(d: {
+  empresa: string;
+  enlace: string;
+  curso: string | null;
+  /** `aseguradora.clave` (T-178 #634). */
+  marca?: string | null;
+}): string {
+  const ayuda = correoAyudaDe(d.marca);
   return [
     `👷 ¡Atención equipo de ${d.empresa}!`,
-    'Ya tenemos nuestra capacitación de seguridad con FeSeguros. Es gratis y la haces desde tu celular.',
+    `Ya tenemos nuestra capacitación de seguridad con ${marcaPorClave(d.marca).nombre}. Es gratis y la haces desde tu celular.`,
     '',
     `1️⃣ Entra aquí: ${d.enlace}`,
     '2️⃣ Escribe tu DNI y sigue los pasos (1 minuto)',
     `3️⃣ Empieza por ${d.curso ?? 'tu primer curso'}`,
     '',
-    `¿Dudas? Escribe a ${CORREO_AYUDA_ACTIVACION} 🙌`,
+    ayuda === null
+      ? '¿Dudas? Pregunta a la persona encargada en tu empresa 🙌'
+      : `¿Dudas? Escribe a ${ayuda} 🙌`,
   ].join('\n');
 }
 

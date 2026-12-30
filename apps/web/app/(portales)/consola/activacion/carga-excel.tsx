@@ -15,6 +15,7 @@ import {
   revisarPlanilla,
 } from './carga-planilla';
 import estilos from './carga-excel.module.css';
+import { useTexto } from '../../../../components/marca';
 
 const ESPERA_MS = 1500;
 /** Diez minutos: 5,000 usuarios van en cinco lotes, uno tras otro. */
@@ -43,6 +44,7 @@ export function CargaExcel({
   alCerrar: () => void;
   alTerminar: () => Promise<void>;
 }) {
+  const tx = useTexto();
   const id = useId();
   const titulo = useRef<HTMLHeadingElement>(null);
   const [aseguradoras, setAseguradoras] = useState<{ id: string; razon_social: string }[]>([]);
@@ -86,7 +88,7 @@ export function CargaExcel({
   async function revisar(evento: SubmitEvent<HTMLFormElement>) {
     evento.preventDefault();
     if (aseguradoras.length > 1 && aseguradora === '') {
-      setErrores(['Elige la aseguradora.']);
+      setErrores([tx('Elige la aseguradora.')]);
       return;
     }
     if (archivo === null) {
@@ -204,8 +206,8 @@ export function CargaExcel({
           </p>
           {aseguradoras.length > 1 ? (
             <CampoSeleccion
-              etiqueta="Aseguradora"
-              marcador="Elige la aseguradora"
+              etiqueta={tx('Aseguradora')}
+              marcador={tx('Elige la aseguradora')}
               opciones={aseguradoras.map((a) => ({ valor: a.id, etiqueta: a.razon_social }))}
               value={aseguradora}
               onChange={(e) => {

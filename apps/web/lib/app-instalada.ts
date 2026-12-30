@@ -19,6 +19,11 @@ const POR_MARCA: Readonly<Record<string, AppInstalada | undefined>> = {
     icono: '/iconos/sanna-192.png',
     iconoApple: '/iconos/sanna-apple-touch-icon.png',
   },
+  grandia: {
+    manifiesto: '/grandia/manifest.webmanifest',
+    icono: '/iconos/grandia-192.png',
+    iconoApple: '/iconos/grandia-apple-touch-icon.png',
+  },
 };
 
 export const appDe = (clave: string): AppInstalada => POR_MARCA[clave] ?? BASE;

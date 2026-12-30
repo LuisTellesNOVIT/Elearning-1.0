@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import ExcelJS from 'exceljs';
+import { libroDeMarca } from '../../marcas/marca-documento.js';
 
 /**
  * Cotización de inclusiones SCTR en Emifast (RN-ACT-11, RN-INT-14, decisión #33). Queda detrás de
@@ -31,7 +32,12 @@ export interface ResultadoCotizacion {
 }
 
 export interface CotizacionInclusiones {
-  enviar(inclusiones: readonly InclusionParaCotizar[], ahora: Date): Promise<ResultadoCotizacion>;
+  enviar(
+    inclusiones: readonly InclusionParaCotizar[],
+    ahora: Date,
+    /** `aseguradora.clave` (T-178 #634). */
+    marca?: string | null,
+  ): Promise<ResultadoCotizacion>;
 }
 
 export const TIPO_XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
@@ -69,6 +75,7 @@ const fechaLima = (instante: Date): string => {
 export async function generarExcelInclusiones(
   inclusiones: readonly InclusionParaCotizar[],
   ahora: Date,
+  marca?: string | null,
 ): Promise<Buffer> {
   const libro = new ExcelJS.Workbook();
   libro.creator = 'Escuela de Prevención FeSeguros';
@@ -108,6 +115,7 @@ export async function generarExcelInclusiones(
   // Documentos y RUC como texto: conservan los ceros a la izquierda.
   hoja.getColumn(1).numFmt = '@';
   hoja.getColumn(5).numFmt = '@';
+  libroDeMarca(libro, marca);
   return Buffer.from(await libro.xlsx.writeBuffer());
 }
 
@@ -117,12 +125,13 @@ export class CotizacionPorExcel implements CotizacionInclusiones {
   async enviar(
     inclusiones: readonly InclusionParaCotizar[],
     ahora: Date,
+    marca?: string | null,
   ): Promise<ResultadoCotizacion> {
     return {
       archivo: {
         nombre: `inclusiones-emifast-${diaLima(ahora)}.xlsx`,
         tipo: TIPO_XLSX,
-        contenido: await generarExcelInclusiones(inclusiones, ahora),
+        contenido: await generarExcelInclusiones(inclusiones, ahora, marca),
       },
     };
   }

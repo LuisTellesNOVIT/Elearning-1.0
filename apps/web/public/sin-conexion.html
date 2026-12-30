@@ -55,19 +55,31 @@
       (function () {
         var clave = location.pathname.split('/')[1];
         try {
-          if (clave !== 'sanna' && clave !== 'feseguros')
+          if (!/^(sanna|feseguros|grandia)$/.test(clave))
             clave = localStorage.getItem('novit-marca');
         } catch (e) {}
-        if (clave !== 'sanna') return;
-        document.title = 'Sin conexión · Escuela de Salud';
-        document.body.style.background = '#f7f6f9';
-        document.body.style.color = '#1c1c1c';
+        var m = {
+          sanna: ['Escuela de Salud', 'SANNA', 'sanna-logo.svg', '#f7f6f9', '#1c1c1c', '#2a7b40', '999px'],
+          grandia: [
+            'Escuela de Prevención',
+            'Grandia EPS',
+            'grandia-logo.png',
+            '#f4f6fb',
+            '#0f1f3d',
+            '#c6007e',
+            '0.625rem',
+          ],
+        }[clave];
+        if (!m) return;
+        document.title = 'Sin conexión · ' + m[0];
+        document.body.style.background = m[3];
+        document.body.style.color = m[4];
         var logo = document.querySelector('img');
-        logo.src = '/marca/sanna-logo.svg';
-        logo.alt = 'SANNA · Escuela de Salud';
+        logo.src = '/marca/' + m[2];
+        logo.alt = m[1] + ' · ' + m[0];
         var enlace = document.querySelector('a');
-        enlace.style.background = '#2a7b40';
-        enlace.style.borderRadius = '999px';
+        enlace.style.background = m[5];
+        enlace.style.borderRadius = m[6];
       })();
     </script>
   </body>

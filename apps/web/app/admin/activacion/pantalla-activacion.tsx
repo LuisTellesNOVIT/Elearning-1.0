@@ -53,7 +53,7 @@ import {
 } from './api';
 import { VistaGuia } from './guia-charla';
 import { GUIAS_CHARLA, guiaPorTema } from './guias-charla';
-import { useMarca } from '../../../components/marca';
+import { useMarca, useTexto } from '../../../components/marca';
 import { ConEncabezado } from '../comun/con-encabezado';
 import estilos from './activacion.module.css';
 
@@ -664,6 +664,7 @@ export function PestanaSolicitudes({
   avisar: (a: Aviso | null) => void;
   alCambiar: () => void;
 }) {
+  const tx = useTexto();
   const [lista, setLista] = useState<ListaSolicitudes | null>(null);
   // #343: el error se muestra en la alerta de la pantalla (avisar); aquí solo se quita el «Cargando…».
   const [fallo, setFallo] = useState(false);
@@ -720,7 +721,9 @@ export function PestanaSolicitudes({
       <p className={estilos.info}>
         {soloLectura
           ? 'Personas que no están en la planilla SCTR de la empresa y pidieron acceso desde el QR. Las aprueba o rechaza la empresa desde su portal.'
-          : 'Personas que no están en tu planilla SCTR y pidieron acceso desde el QR. Si apruebas, FeSeguros te ayuda a incluirlas en tu póliza.'}
+          : tx(
+              'Personas que no están en tu planilla SCTR y pidieron acceso desde el QR. Si apruebas, FeSeguros te ayuda a incluirlas en tu póliza.',
+            )}
       </p>
       {lista === null && !fallo ? (
         <Cargando texto="Cargando solicitudes…">
@@ -811,6 +814,7 @@ export function PestanaCharla({
   avisar: (a: Aviso | null) => void;
   alCambiar: () => void;
 }) {
+  const tx = useTexto();
   // P-119 (#218): las charlas cerradas siguen a la vista para adjuntar o bajar la lista firmada.
   const [charlas, setCharlas] = useState<Charla[] | null>(null);
   const [documento, setDocumento] = useState('');
@@ -897,7 +901,7 @@ export function PestanaCharla({
   async function iniciar(e: SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
     if (resumen.curso_base_id === null) {
-      avisar({ tono: 'error', texto: 'Tu aseguradora aún no tiene curso base para la charla.' });
+      avisar({ tono: 'error', texto: tx('Tu aseguradora aún no tiene curso base para la charla.') });
       return;
     }
     if (eligeSede && sede === '') {

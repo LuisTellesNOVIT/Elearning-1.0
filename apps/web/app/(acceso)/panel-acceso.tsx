@@ -4,6 +4,7 @@
  * T-173 (#626) cada aseguradora tiene el suyo: FeSeguros conserva la opción A aprobada por NOVIT el
  * 22/12/2026 y SANNA usa su verde liso con el logo blanco y su ilustración de la familia.
  */
+import { CLAVE_MARCA_PREDETERMINADA } from '@novit/reglas';
 import { LogoAseguradora, PieOperador } from '@novit/ui';
 import { type ReactNode, useEffect, useState } from 'react';
 import { useTexto, useMarca } from '../../components/marca';
@@ -48,12 +49,13 @@ function VistaPlataforma() {
   );
 }
 
-function PortadaFeSeguros() {
+function PortadaSeguros() {
   const tx = useTexto();
+  const aseguradora = aseguradoraDe(useMarca());
   return (
     <section className="acceso__portada" aria-label={tx('Escuela de Prevención FeSeguros')}>
       {/* En el celular la portada está oculta: el logo blanco no se descarga (bug #400). */}
-      <LogoAseguradora variante="blanco" alto={44} diferido />
+      <LogoAseguradora variante="blanco" alto={44} diferido aseguradora={aseguradora} />
       <VistaPlataforma />
       <div className="acceso__mensaje">
         <p className="acceso__lema">Capacitación que te protege a ti y a tu familia</p>
@@ -108,7 +110,7 @@ function PortadaSanna() {
 }
 
 /** Ayuda de una marca sin número fijo en la pantalla: el WhatsApp de su aseguradora, si lo tiene. */
-function AyudaDeMarca({ clave }: { clave: string }) {
+function AyudaDeMarca({ clave, sinNumero }: { clave: string; sinNumero: string }) {
   const [whatsapp, setWhatsapp] = useState<string | null>(null);
   useEffect(() => {
     let montado = true;
@@ -122,7 +124,7 @@ function AyudaDeMarca({ clave }: { clave: string }) {
     };
   }, [clave]);
   const numero = whatsapp?.replace(/\D/g, '') ?? '';
-  if (numero === '') return <>¿Problemas para ingresar? Pide ayuda a tu asesor de salud.</>;
+  if (numero === '') return <>¿Problemas para ingresar? {sinNumero}</>;
   return (
     <>
       ¿Problemas para ingresar? Escríbenos por WhatsApp al{' '}
@@ -138,15 +140,22 @@ export function PanelAcceso({ children }: { children: ReactNode }) {
   const sanna = m.clave === 'sanna';
   return (
     <div className={sanna ? 'acceso acceso--sanna' : 'acceso'} data-marca-html={m.clave}>
-      {sanna ? <PortadaSanna /> : <PortadaFeSeguros />}
+      {sanna ? <PortadaSanna /> : <PortadaSeguros />}
       <main className="acceso__panel" id="contenido">
         <div className="acceso__formulario">
           {/* Solo en el celular, donde no hay panel de la marca (acceso.css). */}
-          {sanna ? null : <LogoAseguradora alto={46} />}
+          {sanna ? null : <LogoAseguradora alto={46} aseguradora={aseguradoraDe(m)} />}
           {children}
           <p className="acceso__ayuda">
-            {sanna ? (
-              <AyudaDeMarca clave={m.clave} />
+            {m.clave !== CLAVE_MARCA_PREDETERMINADA ? (
+              <AyudaDeMarca
+                clave={m.clave}
+                sinNumero={
+                  sanna
+                    ? 'Pide ayuda a tu asesor de salud.'
+                    : 'Pide ayuda al administrador de tu empresa.'
+                }
+              />
             ) : (
               <>
                 ¿Problemas para ingresar? Escríbenos por WhatsApp al{' '}

@@ -176,7 +176,7 @@ async function cursoPorCodigo(
       codigo,
       eliminado_en: null,
       estado: 'publicado',
-      ...cursosDeLaEmpresa(c.empresaId),
+      ...(await cursosDeLaEmpresa(tx, c.empresaId)),
     },
     orderBy: { empresa_id: { sort: 'asc', nulls: 'last' } },
     select: SELECCION_CURSO,

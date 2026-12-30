@@ -20,6 +20,8 @@ const PUBLICOS = [
   // T-173 (#626): sin señal, cada marca ve su logo.
   '/marca/sanna-logo.svg',
   '/marca/sanna-logo-blanco.svg',
+  '/marca/grandia-logo.png',
+  '/marca/grandia-logo-blanco.png',
 ];
 
 self.addEventListener('install', (evento) => {

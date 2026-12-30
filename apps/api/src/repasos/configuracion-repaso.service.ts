@@ -131,14 +131,14 @@ async function duenoDe(tx: TransaccionPrisma, alcance: AlcanceSolicitud): Promis
 }
 
 /** Cursos publicados que se pueden elegir: el catálogo general y, para una empresa, los suyos. */
-function cursosDe(tx: TransaccionPrisma, dueno: Dueno) {
+async function cursosDe(tx: TransaccionPrisma, dueno: Dueno) {
   return tx.curso.findMany({
     where: {
       estado: 'publicado',
       eliminado_en: null,
       ...('empresa_id' in dueno
-        ? cursosDeLaEmpresa(dueno.empresa_id)
-        : cursosGeneralesDe(dueno.aseguradora_id)),
+        ? await cursosDeLaEmpresa(tx, dueno.empresa_id)
+        : await cursosGeneralesDe(tx, dueno.aseguradora_id)),
     },
     orderBy: { titulo: 'asc' },
     select: { id: true, titulo: true, alto_riesgo: true },

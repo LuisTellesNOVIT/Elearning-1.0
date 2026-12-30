@@ -243,4 +243,73 @@ describe('Más de una aseguradora en la misma base (T-172 #625)', () => {
       await tx.$executeRawUnsafe(marca(DE_SALUD));
     });
   });
+
+  it('T-178: dos aseguradoras comparten sus cursos por tipo; una IAFAS no los ve y no se mezclan personas', async () => {
+    await enTransaccion(async (tx) => {
+      const EPS = id(3);
+      const CLIENTE_EPS = id(11);
+      const EN_EPS = id(33);
+      for (const s of [
+        `INSERT INTO aseguradora (id, clave, tipo, razon_social, ruc, nombre_portal, dominio, logo_url, color_primario, estado)
+         VALUES ('${EPS}', 'prueba-eps', 'seguros', 'EPS de prueba', '20017200006', 'Portal C', 'c172.test', '/c.png', '#002D72', 'activa')`,
+        `INSERT INTO empresa (id, aseguradora_id, tipo, razon_social, ruc, rubro, origen, estado)
+         VALUES ('${CLIENTE_EPS}', '${EPS}', 'cliente', 'Cliente de la EPS', '20017200007', 'construccion', 'manual', 'activa')`,
+        `INSERT INTO usuario (id, empresa_id, tipo_documento, nro_documento, nombres, apellido_paterno, estado, origen, debe_cambiar_password)
+         VALUES ('${EN_EPS}', '${CLIENTE_EPS}', 'dni', '17200011', 'Luz', 'Soto', 'activo', 'manual', false)`,
+      ])
+        await tx.$executeRawUnsafe(s);
+      const enEps: ContextoRls = { nivel: 'aseguradora', aseguradoraId: EPS, usuarioId: EN_EPS };
+      const enClienteEps: ContextoRls = {
+        nivel: 'empresa',
+        empresaId: CLIENTE_EPS,
+        usuarioId: EN_EPS,
+      };
+      await como(tx, enEps, async () => {
+        expect(await ids(tx, 'curso')).toEqual([DE_TODAS]);
+      });
+
+      await tx.$executeRawUnsafe(
+        `UPDATE curso SET aseguradora_id = NULL, aseguradora_tipo = 'seguros' WHERE id = '${DE_SEGUROS}'`,
+      );
+      for (const contexto of [enEps, enClienteEps, enSeguros, enCliente]) {
+        await como(tx, contexto, async () => {
+          expect(await ids(tx, 'curso')).toEqual([DE_SEGUROS, DE_TODAS]);
+          expect(await ids(tx, 'modulo')).toEqual([id(60), id(62)]);
+          expect(await ids(tx, 'banco_preguntas')).toEqual([id(70), id(72)]);
+        });
+      }
+      for (const contexto of [enPlan, enSalud]) {
+        await como(tx, contexto, async () => {
+          expect(await ids(tx, 'curso')).toEqual([DE_SALUD, DE_TODAS]);
+          expect(await ids(tx, 'modulo')).toEqual([id(61), id(62)]);
+        });
+      }
+      await como(tx, enEps, async () => {
+        expect(await ids(tx, 'empresa')).toEqual([CLIENTE_EPS]);
+        expect(await ids(tx, 'usuario')).toEqual([EN_EPS]);
+      });
+      await como(tx, enSeguros, async () => {
+        expect(await ids(tx, 'empresa')).toEqual([CLIENTE]);
+        expect(await ids(tx, 'usuario')).toEqual([TRABAJADOR]);
+      });
+
+      const matricular = (empresa: string, usuario: string, curso: string) =>
+        `INSERT INTO matricula (empresa_id, usuario_id, curso_id, origen, estado, nota_minima, version_curso)
+         VALUES ('${empresa}', '${usuario}', '${curso}', 'admin', 'no_iniciado', 14, 1)`;
+      await tx.$executeRawUnsafe(matricular(CLIENTE_EPS, EN_EPS, DE_SEGUROS));
+      await rechaza(tx, matricular(PLAN, TITULAR, DE_SEGUROS), /curso/i);
+      // Compartir por tipo excluye reservar, y no se puede si ya lo usa otro tipo.
+      await rechaza(
+        tx,
+        `UPDATE curso SET aseguradora_tipo = 'iafas' WHERE id = '${DE_SALUD}'`,
+        /curso_tipo_solo_compartido/,
+      );
+      await tx.$executeRawUnsafe(matricular(PLAN, TITULAR, DE_TODAS));
+      await rechaza(
+        tx,
+        `UPDATE curso SET aseguradora_tipo = 'seguros' WHERE id = '${DE_TODAS}'`,
+        /ya lo usa otra aseguradora/,
+      );
+    });
+  });
 });

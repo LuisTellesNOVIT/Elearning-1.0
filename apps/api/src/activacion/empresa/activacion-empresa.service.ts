@@ -55,6 +55,7 @@ import {
   type SelloCalculado,
   type TrabajadorPanel,
 } from './panel-activacion.js';
+import { marcaDeEmpresa } from '../../marcas/marca-documento.js';
 import { exigirSeguros } from '../../marcas/solo-seguros.js';
 
 const ETIQUETAS_CANAL: Readonly<Record<string, string>> = {
@@ -839,7 +840,8 @@ export class ActivacionEmpresaService {
         poliza === null
           ? 0
           : await tx.planillaTrabajador.count({ where: { poliza_id: poliza.id, baja_en: null } });
-      return { empresa, poliza, trabajadores };
+      const marca = await marcaDeEmpresa(tx, panel.empresaId);
+      return { empresa, poliza, trabajadores, marca };
     });
     if (d.empresa.enlace === null) {
       throw new ErrorApi(
@@ -859,7 +861,12 @@ export class ActivacionEmpresaService {
       empresa: d.empresa.nombre,
       poliza: d.poliza?.numero ?? null,
       enlace,
-      mensaje: mensajeKit({ empresa: d.empresa.nombre, enlace, curso: d.empresa.curso_base }),
+      mensaje: mensajeKit({
+        empresa: d.empresa.nombre,
+        enlace,
+        curso: d.empresa.curso_base,
+        marca: d.marca,
+      }),
       qr_svg: await QRCode.toString(enlaceConCanal(d.enlace.url, 'qr_constancia'), {
         type: 'svg',
         margin: 1,

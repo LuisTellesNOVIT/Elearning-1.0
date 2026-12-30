@@ -552,7 +552,7 @@ function FormularioCliente({
         {eligeAseguradora ? (
           <CampoSeleccion
             name="aseguradora_id"
-            etiqueta="Aseguradora"
+            etiqueta={tx('Aseguradora')}
             marcador="Seleccionar"
             opciones={aseguradoras.map((a) => ({ valor: a.id, etiqueta: a.razon_social }))}
             required

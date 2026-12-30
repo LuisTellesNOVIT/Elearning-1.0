@@ -1279,6 +1279,7 @@ export class AccesoService {
               select: {
                 id: true,
                 razon_social: true,
+                aseguradora: { select: { clave: true } },
                 enlace_activacion: { select: { codigo: true, url: true, activo: true } },
               },
             },
@@ -1301,6 +1302,7 @@ export class AccesoService {
           codigo,
           url,
           razonSocial: datos.empresa.razon_social,
+          marca: datos.empresa.aseguradora.clave,
         });
       }
       await this.notificaciones.enviar({

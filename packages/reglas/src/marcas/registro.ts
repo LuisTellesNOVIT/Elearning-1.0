@@ -62,6 +62,8 @@ export interface MarcaPortal {
   /** `aseguradora.clave`. */
   clave: string;
   tipo: TipoAseguradora;
+  /** Cómo se nombra la compañía en los textos si no es «aseguradora» (T-178 #634: Grandia es una EPS). */
+  entidad?: 'EPS';
   /** RN-ORG-10: la lee una empresa cliente de la IAFAS; cambia el vocabulario. */
   empresaCliente?: boolean;
   /**
@@ -85,6 +87,11 @@ export interface MarcaPortal {
   fotoCorreo: string | null;
   /** Nulo: se muestra el nombre en texto. */
   logo: LogoMarca | null;
+  /**
+   * Sitio de los enlaces de activación (sin `https://`) y correo de ayuda que se imprime con ellos; sin
+   * correo, la ayuda la da la empresa. Sin este dato valen los de FeSeguros (T-178 #634).
+   */
+  activacion?: { sitio: string; ayuda: string | null };
 }
 
 const OPERADOR = 'NOVIT Learning';
@@ -203,10 +210,66 @@ const sanna: MarcaPortal = {
   },
 };
 
+// T-178 (#634): mismos cursos y mismo tipo que FeSeguros, con los colores de su página pública. El
+// magenta de sus botones va aparte (`--boton-fondo`, apps/web/lib/marca.ts); el amarillo es solo acento.
+const grandia: MarcaPortal = {
+  clave: 'grandia',
+  tipo: 'seguros',
+  entidad: 'EPS',
+  prefijoCertificado: 'GR',
+  nombre: 'Grandia EPS',
+  nombrePortal: 'Escuela de Prevención',
+  lema: 'Aprende a trabajar seguro y vuelve bien a casa.',
+  pie: 'Escuela de Prevención Grandia EPS · Plataforma operada por NOVIT Learning',
+  operador: OPERADOR,
+  acento: '#FFB500',
+  colores: {
+    primario: '#002D72',
+    primarioOscuro: '#00235A',
+    noche: '#001B47',
+    profundo: '#002D72',
+    claro: '#C9D8F0',
+    velo: '#EEF3FB',
+    texto: '#0F1F3D',
+    textoSecundario: '#4E5D78',
+    menuTexto: '#D3DFF3',
+    menuGrupo: '#93AEDB',
+    menuApoyo: '#B3C6E8',
+    menuFicha: '#14305C',
+    borde: '#DFE6F1',
+    bordeControl: '#7686A3',
+    superficie: '#FFFFFF',
+    fondo: '#F4F6FB',
+    fondoResaltado: '#EEF3FB',
+    exito: '#16A673',
+    exitoTexto: '#0E7A56',
+    exitoFondo: '#E3F6EF',
+    ...AVISOS,
+    foco: '#0A4AA8',
+  },
+  correo: {
+    borde: '#D9E1EE',
+    fondo: '#E6EBF5',
+    pista: '#D5DFF2',
+    pistaOscura: '#5A7DB8',
+    apoyoOscuro: '#D9E4F7',
+    pie: '#C9D8F0',
+  },
+  fotoCorreo: '/marca/obra.jpg',
+  logo: {
+    color: '/marca/grandia-logo.png',
+    blanco: '/marca/grandia-logo-blanco.png',
+    ancho: 209,
+    alto: 81,
+  },
+  // Provisional: Grandia aún no tiene dominio ni buzón propios para la Escuela.
+  activacion: { sitio: 'novit-learning.vercel.app', ayuda: null },
+};
+
 /** Marca de siempre: la que se usa si una base trae una clave que aún no tiene paleta. */
 export const CLAVE_MARCA_PREDETERMINADA = 'feseguros';
 
-export const MARCAS: Readonly<Record<string, MarcaPortal>> = { feseguros, sanna };
+export const MARCAS: Readonly<Record<string, MarcaPortal>> = { feseguros, sanna, grandia };
 
 /** Formato de `aseguradora.clave` y de la ruta `/<clave>/ingresar`. */
 export const CLAVE_MARCA_REGEX = /^[a-z][a-z0-9-]{1,29}$/;
@@ -246,11 +309,12 @@ export function marcaPorClave(clave: string | null | undefined): MarcaPortal {
  */
 export function textoDeMarca(texto: string, m: MarcaPortal): string {
   if (m.clave === CLAVE_MARCA_PREDETERMINADA) return texto;
-  return conVocabulario(
+  const dicho = conVocabulario(
     texto.replaceAll(feseguros.nombrePortal, m.nombrePortal).replaceAll(feseguros.nombre, m.nombre),
     m.tipo,
     m.empresaCliente,
   );
+  return m.entidad === undefined ? dicho : dicho.replace(/\b[Aa]seguradoras?\b/g, m.entidad);
 }
 
 /**

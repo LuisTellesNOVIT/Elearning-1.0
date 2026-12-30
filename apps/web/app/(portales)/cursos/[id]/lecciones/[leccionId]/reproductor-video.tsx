@@ -30,6 +30,7 @@ import {
   textoEn,
 } from '../../../../../../lib/subtitulos';
 import { BarraVideo, portadaDe, reloj, usePreguntas, VentanaPregunta } from './preguntas-video';
+import { LogoEnVideo } from './logo-en-video';
 import estilos from './reproductor.module.css';
 
 export interface ControlVideo {
@@ -405,6 +406,7 @@ export function ReproductorVideo({
             ) : null,
           )}
         </video>
+        <LogoEnVideo url={video.url} />
         {/* Antes de empezar se ve la portada limpia, sin texto encima. */}
         {subtitulo && (iniciado || eligioIdioma) ? (
           <p

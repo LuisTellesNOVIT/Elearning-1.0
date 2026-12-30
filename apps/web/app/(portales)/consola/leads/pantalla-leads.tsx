@@ -35,6 +35,7 @@ import {
 import { CabeceraPantalla } from '../../../admin/comun/cabecera-pantalla';
 import tabla from '../../../admin/comun/tabla.module.css';
 import estilos from './leads.module.css';
+import { useTexto } from '../../../../components/marca';
 
 /**
  * Consola › Leads (HU-S03 #92; DF §6.3, P-137 #258). Indicadores (recibidos, sin atender, en
@@ -53,6 +54,7 @@ export function PantallaLeads() {
 const mensajeDe = (e: unknown, defecto: string) => (e instanceof ErrorApi ? e.message : defecto);
 
 function ContenidoLeads({ perfil }: { perfil: Perfil }) {
+  const tx = useTexto();
   const permitido = perfil.permisos.includes('lead.gestionar');
   const [filtros, setFiltros] = useState<FiltrosLeads>({ page: 1 });
   const [busqueda, setBusqueda] = useState('');
@@ -106,8 +108,9 @@ function ContenidoLeads({ perfil }: { perfil: Perfil }) {
       <CabeceraPantalla
         descripcion={
           <p>
-            Solicitudes que llegan desde el formulario del sitio de FeSeguros. Contacta a cada
-            empresa por WhatsApp y registra el seguimiento.
+            {tx(
+              'Solicitudes que llegan desde el formulario del sitio de FeSeguros. Contacta a cada empresa por WhatsApp y registra el seguimiento.',
+            )}
           </p>
         }
         acciones={
@@ -276,6 +279,7 @@ function TablaLeads({
   lista: ListaLeads;
   irAPagina: (page: number) => void;
 }) {
+  const tx = useTexto();
   const paginas = Math.max(1, Math.ceil(lista.total / lista.por_pagina));
   return (
     <div className={estilos.tabla}>
@@ -284,7 +288,9 @@ function TablaLeads({
           icono="leads"
           texto={
             lista.indicadores.recibidos === 0
-              ? 'Aún no hay leads recibidos. Los formularios enviados desde la web de FeSeguros aparecerán aquí.'
+              ? tx(
+                  'Aún no hay leads recibidos. Los formularios enviados desde la web de FeSeguros aparecerán aquí.',
+                )
               : 'No hay leads que coincidan con la búsqueda.'
           }
         />

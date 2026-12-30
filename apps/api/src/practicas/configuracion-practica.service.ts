@@ -172,8 +172,8 @@ export async function cursosDisponibles(
       ...(dueno === null
         ? {}
         : 'empresa_id' in dueno
-          ? cursosDeLaEmpresa(dueno.empresa_id)
-          : cursosGeneralesDe(dueno.aseguradora_id)),
+          ? await cursosDeLaEmpresa(tx, dueno.empresa_id)
+          : await cursosGeneralesDe(tx, dueno.aseguradora_id)),
       codigo: { in: [...CURSOS_CON_LISTA] },
       estado: 'publicado',
       eliminado_en: null,

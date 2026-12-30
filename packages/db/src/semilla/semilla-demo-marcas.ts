@@ -158,7 +158,8 @@ export async function cargarDemoMarcas(
   r.cursos_creados = cursos.filter((c) => c.curso === 'creado' || c.curso === 'anunciado').length;
 
   // Cada curso general queda en su marca: si no, los de una se verían en la otra.
-  const sinMarca = { empresa_id: null, aseguradora_id: null };
+  // Los que se comparten por tipo (T-178 #634) no se tocan: ya están fuera del alcance de la otra.
+  const sinMarca = { empresa_id: null, aseguradora_id: null, aseguradora_tipo: null };
   r.cursos_de_la_marca = (
     await tx.curso.updateMany({
       where: { ...sinMarca, codigo: { in: [...CODIGOS_MARCA_DEMO] } },
