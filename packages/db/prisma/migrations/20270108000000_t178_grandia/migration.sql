@@ -15,11 +15,13 @@ CREATE OR REPLACE FUNCTION "public"."curso_al_alcance_de_empresa"(p_curso_id uui
         WHERE c."id" = p_curso_id
           AND (c."empresa_id" = p_empresa_id
                OR (c."empresa_id" IS NULL
-                   AND EXISTS (SELECT 1 FROM "public"."empresa" e
-                               JOIN "public"."aseguradora" a ON a."id" = e."aseguradora_id"
-                               WHERE e."id" = p_empresa_id
-                                 AND (c."aseguradora_id" IS NULL OR c."aseguradora_id" = a."id")
-                                 AND (c."aseguradora_tipo" IS NULL OR c."aseguradora_tipo" = a."tipo")))))
+                   -- Sin marca ni tipo es de todas: no consulta la empresa, que la RLS puede ocultar.
+                   AND ((c."aseguradora_id" IS NULL AND c."aseguradora_tipo" IS NULL)
+                        OR EXISTS (SELECT 1 FROM "public"."empresa" e
+                                   JOIN "public"."aseguradora" a ON a."id" = e."aseguradora_id"
+                                   WHERE e."id" = p_empresa_id
+                                     AND (c."aseguradora_id" IS NULL OR c."aseguradora_id" = a."id")
+                                     AND (c."aseguradora_tipo" IS NULL OR c."aseguradora_tipo" = a."tipo"))))))
     $$;
 
 -- Un curso no se comparte por tipo si ya lo usa una aseguradora de otro tipo.
