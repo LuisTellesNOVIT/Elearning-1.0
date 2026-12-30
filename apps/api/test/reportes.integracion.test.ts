@@ -805,9 +805,11 @@ describe('HU-A10 · Reportes (#74)', () => {
     );
     expect(fijoM.proxima_ejecucion).toBe('2027-01-01T13:00:00.000Z');
 
-    // «Al llegar la hora»: el barrido del día de la mensual corre las vencidas de Arequipa.
+    // «Al llegar la hora»: el barrido corre las vencidas de Arequipa. Va en la última de las dos
+    // fechas: a fin de mes el día 1 puede llegar antes que el lunes.
+    const hora = proxS > proxM ? proxS : proxM;
     const enviados = correo.enviados.length;
-    const resumen = await servicio.barrer(proxM, [e.arequipa]);
+    const resumen = await servicio.barrer(hora, [e.arequipa]);
     expect(resumen.ejecuciones).toHaveLength(4);
     await colas.esperarVacia();
     const nuevos = correo.enviados.slice(enviados);
@@ -825,8 +827,8 @@ describe('HU-A10 · Reportes (#74)', () => {
     expect(ejecuciones.every((x) => x.estado === 'lista' && x.archivo_key !== null)).toBe(true);
     // La próxima queda después del barrido; un segundo barrido a la misma hora no repite nada.
     const tras = await bd.reporteProgramado.findUniqueOrThrow({ where: { id: m.id } });
-    expect(tras.proxima_ejecucion.getTime()).toBeGreaterThan(proxM.getTime());
-    expect((await servicio.barrer(proxM, [e.arequipa])).ejecuciones).toHaveLength(0);
+    expect(tras.proxima_ejecucion.getTime()).toBeGreaterThan(hora.getTime());
+    expect((await servicio.barrer(hora, [e.arequipa])).ejecuciones).toHaveLength(0);
     const lista = await como(admin).get('/reportes/programados');
     expect(lista.status).toBe(200);
     expect(
